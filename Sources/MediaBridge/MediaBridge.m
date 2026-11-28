@@ -89,4 +89,6 @@ void centik_send(void *a, void *b) {
     const char *c = getenv("CENTIK_CMD");
     SendCmdFn send = (SendCmdFn)dlsym(MR(), "MRMediaRemoteSendCommand");
     if (c && send) send(atoi(c), nil);
+    // MediaRemote komutu XPC ile eşzamansız iletir; süreç hemen çıkarsa komut kaybolur.
+    CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.6, false);
 }

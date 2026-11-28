@@ -124,7 +124,9 @@ final class MusicController: ObservableObject {
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
             p.arguments = [files.script, files.dylib, "centik_send"]
-            p.environment = ["CENTIK_CMD": String(command.rawValue)]
+            var env = ProcessInfo.processInfo.environment
+            env["CENTIK_CMD"] = String(command.rawValue)
+            p.environment = env
             try? p.run()
             // İyimser güncelleme: tuş anında tepki versin
             if command == .playPause, var n = now { n.isPlaying.toggle(); now = n }

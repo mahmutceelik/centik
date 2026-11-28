@@ -76,8 +76,9 @@ enum Snapshot {
     private static func render(_ state: NotchState, to url: URL, height: CGFloat) {
         let view = NotchView().environmentObject(state)
             .frame(width: state.openSize.width + 40, height: height)
-            .background(Color(white: 0.85))
+            .background(CommandLine.arguments.contains("--seffaf") ? Color.clear : Color(white: 0.85))
         let r = ImageRenderer(content: view)
+        r.isOpaque = false
         r.scale = 2
         if let img = r.nsImage, let tiff = img.tiffRepresentation,
            let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {

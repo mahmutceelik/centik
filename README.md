@@ -4,7 +4,7 @@
 
 MacBook'unun çentiğini (notch) işe yarar bir panele çeviren, **baştan sona Türkçe**, açık kaynak bir macOS uygulaması.
 
-**Beğendiysen ⭐ vererek destek ol** — daha çok kişinin bulmasını sağlar.
+**🌐 Tanıtım sitesi: [mahmutceelik.github.io/centik](https://mahmutceelik.github.io/centik/)** · **Beğendiysen ⭐ vererek destek ol** — daha çok kişinin bulmasını sağlar.
 Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 
 [![▶️ Demo videosunu izle (26 sn)](docs/muzik.png)](https://github.com/mahmutceelik/centik/releases/download/v0.7.0/demo.mp4)
@@ -26,6 +26,10 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 |---|---|
 | ![](docs/takvim.png) | ![](docs/animsatici.png) |
 
+| Maçlar | Pano |
+|---|---|
+| ![](docs/futbol.png) | ![](docs/pano.png) |
+
 | Günün sözü paylaşım görseli |
 |---|
 | ![](docs/soz-paylasim.png) |
@@ -34,16 +38,18 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 |---|---|
 | ![](docs/hosgeldin.png) | ![](docs/ayarlar.png) |
 
-## Özellikler (v0.7)
-- **Müzik / video:** Spotify, Apple Müzik, Chrome, Safari, YouTube… sistemde ne çalıyorsa (macOS "Şimdi Çalıyor")
+## Özellikler (v0.8)
+- **Müzik / video:** Spotify, Apple Müzik, Chrome, Safari, YouTube… sistemde ne çalıyorsa; oynat/duraklat, ileri, geri
 - **Canlı etkinlik:** Çalarken kapalı çentikte mini kapak ve rengini kapaktan alan Apple tarzı ses dalgası
+- **Maçlar:** Takımını seç (Süper Lig + Avrupa), son ve sıradaki maçlar, maç sırasında çentikte canlı skor. Takım tutmuyorsan bölüm görünmez
 - **Raf:** Dosyaları çentiğe sürükle-bırak, sonra istediğin yere sürükleyip çıkar
+- **Pano:** Son kopyaladığın 30 yazı, tek tıkla tekrar panoya (parola yöneticilerinden kopyalananlar alınmaz, diske yazılmaz)
 - **Vakit:** 81 il için Diyanet namaz vakitleri; vakte 15 dk kala kapalı çentikte hatırlatma
-- **Piyasa:** Dolar, Euro, Sterlin, Gram/Çeyrek altın, Bitcoin, Ethereum
-- **Takvim:** Apple Takvim + Mac'e eklenmiş Google Takvim (izin isteyerek)
-- **Anımsatıcı:** Apple Anımsatıcılar, tek tıkla tamamla (izin isteyerek)
-- **Günün sözü:** Panelin altında her gün yeni bir söz (365 söz, bir yıl boyunca tekrar yok: atasözleri, Yunus Emre, Marcus Aurelius…); tek tıkla Twitter'da görselli paylaşım
-- **Kişiselleştirme:** İlk açılışta bölüm seçimi; Ayarlar'dan sıra, açma/kapama ve arka plan rengi
+- **Piyasa listem:** Döviz, altın, kripto, Borsa İstanbul ve ABD hisselerinden kendi listeni kur
+- **Takvim:** Apple Takvim + Google Takvim (Mac'e eklenmiş hesapla ya da [doğrudan bağlantıyla](docs/google-takvim.md), deneysel)
+- **Anımsatıcı:** Apple Anımsatıcılar, tek tıkla tamamla
+- **Günün sözü:** 365 söz, bir yıl boyunca tekrar yok; tek tıkla Twitter'da görselli paylaşım
+- **Kişiselleştirme:** İlk açılışta bölüm ve takım seçimi; Ayarlar'dan sıra, açma/kapama, arka plan rengi
 - **Menü çubuğu:** Ayarlar, girişte başlat, çıkış
 
 ## İndir ve kur
@@ -60,6 +66,7 @@ Xcode gerekmez, Command Line Tools yeterli (`xcode-select --install`).
 ```bash
 ./install.sh     # derler, /Applications'a kurar ve başlatır
 ./make-dmg.sh    # dağıtım için build/Centik-<sürüm>.dmg üretir
+DEVELOPER_ID="Developer ID Application: …" ./release.sh   # v1.0: imzalı + notarize .dmg (Apple Developer üyeliği gerekir)
 ```
 
 Sadece derlemek için `./build.sh` (çıktı: `build/Çentik.app`).
@@ -72,16 +79,11 @@ Kullanışlı parametreler:
 Simgeyi yeniden çizmek için: `swiftc Tools/MakeIcon.swift -o mkicon && ./mkicon icon.png`
 
 ## Yol haritası
-- [x] **v0.2** Kapalıyken çentiğin yanında mini kapak + ses dalgası animasyonu
-- [x] **v0.4** Girişte otomatik başlat, menü çubuğu simgesi
-- [x] **v0.3** Namaz vakitleri (şehir seçmeli), sonraki vakte geri sayım
-- [x] **v0.5** Takvim, Anımsatıcılar, kripto, kişiselleştirme, her uygulamadan medya
-- [ ] **v0.4** Süper Lig skorları canlı etkinliği
-- [ ] Pano geçmişi
-- [ ] Kişiselleştirilmiş piyasa (kendi döviz/kripto listen)
-- [ ] Google Takvim'e doğrudan bağlanma (Google hesabı Mac'e eklenmeden)
 - [x] **v0.7** Uygulama simgesi, evrensel (Intel + Apple Silicon) .dmg
-- [ ] **v1.0** Apple Developer imzası + notarization (uyarısız kurulum), tanıtım sitesi
+- [x] **v0.8** Maçlar ve canlı skor, pano geçmişi, kişisel piyasa listesi, doğrudan Google Takvim (deneysel), tanıtım sitesi
+- [ ] **v1.0** Apple Developer imzası + notarization (uyarısız kurulum). Betik hazır: `release.sh`
+- [ ] Canlı maç bildirimi (gol olunca çentikte kısa animasyon)
+- [ ] Homebrew ile kurulum (`brew install --cask centik`)
 
 ## Kod yapısı
 | Dosya | Görev |
@@ -94,9 +96,12 @@ Simgeyi yeniden çizmek için: `swiftc Tools/MakeIcon.swift -o mkicon && ./mkico
 | `Preferences.swift` | Tercihler, Ayarlar ve İlk kurulum pencereleri |
 | `Shelf.swift` | Dosya rafı |
 | `Prayer.swift` | Namaz vakitleri (Aladhan API, Diyanet yöntemi) |
-| `Market.swift` | Döviz & altın (truncgil), kripto (CoinGecko) |
+| `Market.swift` | Piyasa listesi: döviz & altın (truncgil), kripto (CoinGecko), hisse (Yahoo) |
 | `StatusMenu.swift` | Menü çubuğu simgesi, girişte başlat |
 | `Quotes.swift` | Günün sözü listesi, paylaşım görseli |
+| `Football.swift` | Takım seçimi, maç programı, canlı skor (ESPN) |
+| `Clipboard.swift` | Pano geçmişi |
+| `GoogleCalendar.swift` | Doğrudan Google Takvim (OAuth, Anahtar Zinciri) |
 | `Snapshot.swift` | Ekran görüntüsü modu |
 
 ## Destek ol 💜

@@ -2,7 +2,7 @@ import SwiftUI
 import Combine
 
 enum NotchTab: String, CaseIterable, Identifiable, Codable {
-    case muzik, raf, vakit, kur, takvim, animsatici
+    case muzik, raf, vakit, kur, takvim, animsatici, futbol, pano
 
     var id: String { rawValue }
     var title: String {
@@ -13,6 +13,8 @@ enum NotchTab: String, CaseIterable, Identifiable, Codable {
         case .kur: return "Piyasa"
         case .takvim: return "Takvim"
         case .animsatici: return "Anımsatıcı"
+        case .futbol: return "Maçlar"
+        case .pano: return "Pano"
         }
     }
     var icon: String {
@@ -23,6 +25,8 @@ enum NotchTab: String, CaseIterable, Identifiable, Codable {
         case .kur: return "chart.line.uptrend.xyaxis"
         case .takvim: return "calendar"
         case .animsatici: return "checklist"
+        case .futbol: return "soccerball"
+        case .pano: return "doc.on.clipboard"
         }
     }
     var blurb: String {
@@ -33,6 +37,8 @@ enum NotchTab: String, CaseIterable, Identifiable, Codable {
         case .kur: return "Döviz, altın, Bitcoin ve Ethereum"
         case .takvim: return "Apple ve Google Takvim etkinliklerin"
         case .animsatici: return "Apple Anımsatıcılar'daki yapılacakların"
+        case .futbol: return "Takımının maçları ve canlı skor"
+        case .pano: return "Kopyaladığın son yazılar"
         }
     }
 }
@@ -57,6 +63,8 @@ final class NotchState: ObservableObject {
     let prayer = PrayerStore()
     let agenda = AgendaStore()
     let quotes = QuoteStore()
+    let matches = MatchStore()
+    let clipboard = ClipboardStore()
 
     /// Kapalıyken müzik çalıyorsa: çentik yanlara genişler (canlı etkinlik)
     @Published var nowPlaying: NowPlaying?
@@ -65,12 +73,14 @@ final class NotchState: ObservableObject {
     /// Kapalı çentikte gösterilecek vakit uyarısı (Vakit bölümü açıksa)
     var activePrayerAlert: PrayerAlert? { prefs.isEnabled(.vakit) ? prayerAlert : nil }
     var musicActivity: Bool { prefs.isEnabled(.muzik) && nowPlaying?.isPlaying == true }
-    var liveActivity: Bool { activePrayerAlert != nil || musicActivity }
+    /// Takımın şu an oynuyorsa canlı skor
+    var liveMatch: Match? { prefs.isEnabled(.futbol) ? matches.live : nil }
+    var liveActivity: Bool { activePrayerAlert != nil || liveMatch != nil || musicActivity }
 
     /// Kapalı haldeki boyut: canlı etkinlik varken iki yana kanat eklenir
     var closedSize: CGSize {
         guard liveActivity else { return notchSize }
-        let wing = notchSize.height + 14
+        let wing = notchSize.height + (activePrayerAlert == nil && liveMatch != nil ? 28 : 14)
         return CGSize(width: notchSize.width + wing * 2, height: notchSize.height)
     }
 
@@ -78,6 +88,12 @@ final class NotchState: ObservableObject {
     private var prayerBag: AnyCancellable?
 
     private var prefsBag: AnyCancellable?
+    private var matchBag: AnyCancellable?
+
+    /// Pano yalnızca bölüm açıkken izlenir
+    func updateClipboardWatching() {
+        if prefs.isEnabled(.pano) { clipboard.start() } else { clipboard.stop() }
+    }
 
     init() {
         // Tercihler değişince görünümü yenile; seçili sekme gizlendiyse ilkine geç
@@ -85,11 +101,16 @@ final class NotchState: ObservableObject {
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.objectWillChange.send()
+                self.updateClipboardWatching()
                 let visible = self.prefs.visibleTabs
                 if !visible.contains(self.tab), let first = visible.first { self.tab = first }
             }
         }
         if let first = prefs.visibleTabs.first { tab = first }
+        matchBag = matches.objectWillChange.sink { [weak self] in
+            DispatchQueue.main.async { withAnimation(.spring(response: 0.42, dampingFraction: 0.8)) { self?.objectWillChange.send() } }
+        }
+        updateClipboardWatching()
         bag = music.$now.removeDuplicates().sink { [weak self] now in
             guard let self else { return }
             withAnimation(.spring(response: 0.42, dampingFraction: 0.8)) { self.nowPlaying = now }

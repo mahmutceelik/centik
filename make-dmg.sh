@@ -2,7 +2,7 @@
 # Dağıtım için Çentik-<sürüm>.dmg oluşturur (Uygulamalar kısayolu + kurulum notu).
 set -e
 cd "$(dirname "$0")"
-./build.sh
+[[ -n "$SKIP_BUILD" ]] || ./build.sh
 VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Support/Info.plist)
 STAGE="build/dmg"
 DMG="build/Centik-$VERSION.dmg"
@@ -33,5 +33,6 @@ Kaldırmak için: Menü çubuğundaki Çentik simgesi → Çıkış, sonra
 Uygulamalar'dan Çentik'i Çöp Sepeti'ne at.
 TXT
 hdiutil create -volname "Çentik $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
+cp "$DMG" build/Centik.dmg   # sürümden bağımsız sabit indirme bağlantısı için
 rm -rf "$STAGE"
 echo "Hazır: $PWD/$DMG ($(du -h "$DMG" | cut -f1))"

@@ -30,6 +30,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         statusMenu = StatusMenu()
         OnboardingWindow.showIfNeeded()
+        TeamPickerWindow.showIfNeeded()
+        NotificationCenter.default.addObserver(forName: .marketChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.state.market.reset() }
+        }
+        NotificationCenter.default.addObserver(forName: .teamChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.state.matches.reset() }
+        }
         NotificationCenter.default.addObserver(
             self, selector: #selector(screensChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -128,7 +135,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if open {
             if state.prefs.isEnabled(.kur) { state.market.refreshIfNeeded() }
-            state.agenda.refreshStatus(); state.agenda.reload()
+            state.agenda.refreshStatus(); state.agenda.reload(); state.agenda.refreshGoogleIfNeeded()
+            if state.prefs.isEnabled(.futbol) { state.matches.refreshIfNeeded() }
         }
     }
 }

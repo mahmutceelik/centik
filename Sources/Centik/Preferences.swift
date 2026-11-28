@@ -18,6 +18,17 @@ final class Preferences: ObservableObject {
     @Published var backgroundHex: String { didSet { d.set(backgroundHex, forKey: "prefs.bg") } }
     @Published var onboarded: Bool { didSet { d.set(onboarded, forKey: "prefs.onboarded") } }
     @Published var showQuote: Bool { didSet { d.set(showQuote, forKey: "prefs.quote") } }
+    /// Tuttuğu takım (nil: tutmuyor/ilgilenmiyor)
+    @Published private(set) var favoriteTeam: Team?
+    /// Takım sorusu soruldu mu (yanıt "tutmuyorum" olsa da)
+    @Published private(set) var teamAsked: Bool
+    /// Piyasa listesi ("fx:USD", "crypto:bitcoin", "stock:THYAO.IS"…), kullanıcının sırasıyla
+    @Published var marketItems: [String] {
+        didSet {
+            d.set(marketItems, forKey: "prefs.market")
+            NotificationCenter.default.post(name: .marketChanged, object: nil)
+        }
+    }
 
     private init() {
         var order = (d.stringArray(forKey: "prefs.tabOrder") ?? []).compactMap(NotchTab.init(rawValue:))
@@ -31,9 +42,23 @@ final class Preferences: ObservableObject {
         backgroundHex = d.string(forKey: "prefs.bg") ?? "000000"
         onboarded = d.bool(forKey: "prefs.onboarded")
         showQuote = d.object(forKey: "prefs.quote") as? Bool ?? true
+        favoriteTeam = d.data(forKey: "prefs.team").flatMap { try? JSONDecoder().decode(Team.self, from: $0) }
+        teamAsked = d.bool(forKey: "prefs.teamAsked")
+        marketItems = d.stringArray(forKey: "prefs.market") ?? Catalog.defaults
     }
 
     var visibleTabs: [NotchTab] { tabOrder.filter(enabled.contains) }
+
+    /// Takım seç (nil: tutmuyorum). Seçilince Maçlar bölümü açılır, seçilmezse kapanır.
+    func chooseTeam(_ t: Team?) {
+        favoriteTeam = t
+        teamAsked = true
+        d.set(try? JSONEncoder().encode(t), forKey: "prefs.team")
+        if t == nil { d.removeObject(forKey: "prefs.team") }
+        d.set(true, forKey: "prefs.teamAsked")
+        if t != nil { enabled.insert(.futbol) } else if enabled.count > 1 { enabled.remove(.futbol) }
+        NotificationCenter.default.post(name: .teamChanged, object: nil)
+    }
     func isEnabled(_ t: NotchTab) -> Bool { enabled.contains(t) }
 
     func toggle(_ t: NotchTab) {
@@ -64,6 +89,11 @@ final class Preferences: ObservableObject {
             self.backgroundHex = capped.hexString
         })
     }
+}
+
+extension Notification.Name {
+    static let teamChanged = Notification.Name("centik.teamChanged")
+    static let marketChanged = Notification.Name("centik.marketChanged")
 }
 
 extension Color {
@@ -126,6 +156,12 @@ struct SettingsView: View {
     var nativeControls = true
 
     var body: some View {
+        if nativeControls {
+            ScrollView { content }.frame(width: 480, height: min(720, (NSScreen.main?.visibleFrame.height ?? 800) - 80))
+        } else { content }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Bölümler").font(.headline)
@@ -139,6 +175,32 @@ struct SettingsView: View {
                 }
                 .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
             }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Takımım").font(.headline)
+                HStack(spacing: 10) {
+                    if let t = prefs.favoriteTeam {
+                        TeamLogo(id: t.id, size: 22)
+                        Text(t.name).font(.system(size: 13, weight: .medium))
+                    } else {
+                        Text("Takım seçilmedi").foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button(prefs.favoriteTeam == nil ? "Takım seç" : "Değiştir") { TeamPickerWindow.show() }
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Piyasa listem").font(.headline)
+                HStack {
+                    Text(prefs.marketItems.compactMap(Asset.parse).map(\.name).joined(separator: ", "))
+                        .foregroundStyle(.secondary).lineLimit(2)
+                    Spacer()
+                    Button("Düzenle") { MarketPickerWindow.show() }
+                }
+            }
+
+            GoogleCalendarSettings(google: .shared)
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Günün sözü").font(.headline)
@@ -161,7 +223,7 @@ struct SettingsView: View {
             }
         }
         .padding(22)
-        .frame(width: 460)
+        .frame(width: 480)
     }
 
     private func row(_ tab: NotchTab, index: Int) -> some View {
@@ -193,11 +255,28 @@ struct SettingsView: View {
 
 // MARK: - İlk kurulum
 
+@MainActor
+final class OnboardingModel: ObservableObject {
+    @Published var page = 0
+}
+
 struct OnboardingView: View {
     @ObservedObject var prefs: Preferences
+    @ObservedObject var model = OnboardingModel()
     var onDone: () -> Void = {}
 
     var body: some View {
+        if model.page == 0 {
+            sections
+        } else {
+            TeamPickerView(prefs: prefs) {
+                prefs.onboarded = true
+                onDone()
+            }
+        }
+    }
+
+    private var sections: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Çentik'e hoş geldin 👋").font(.system(size: 22, weight: .bold))
@@ -215,9 +294,9 @@ struct OnboardingView: View {
                 Text("Fareyi ekranın üstündeki çentiğe götürünce açılır.")
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Button("Başla") {
-                    prefs.onboarded = true
-                    onDone()
+                Button("Devam") {
+                    if prefs.teamAsked { prefs.onboarded = true; onDone() }
+                    else { model.page = 1; resizeKeyWindow() }
                 }
                 .keyboardShortcut(.defaultAction)
                 .controlSize(.large)
@@ -277,6 +356,48 @@ enum OnboardingWindow {
     }
 
     static func close() { window?.close(); window = nil }
+}
+
+@MainActor
+enum TeamPickerWindow {
+    private static var window: NSWindow?
+
+    static func show() {
+        window?.close()
+        let w = makeWindow(title: "Takımını seç", view: TeamPickerView(prefs: .shared) { TeamPickerWindow.close() })
+        window = w
+        present(w)
+    }
+
+    /// Kurulumu daha önce tamamlamış ama takım sorusu sorulmamış kullanıcılar için
+    static func showIfNeeded() {
+        let p = Preferences.shared
+        if p.onboarded && !p.teamAsked { show() }
+    }
+
+    static func close() { window?.close(); window = nil }
+}
+
+@MainActor
+enum MarketPickerWindow {
+    private static var window: NSWindow?
+    static func show() {
+        if window == nil { window = makeWindow(title: "Piyasa listem", view: MarketPickerView(prefs: .shared)) }
+        present(window!)
+    }
+}
+
+/// Sayfa değişince pencereyi içeriğe göre yeniden boyutlandır
+@MainActor
+func resizeKeyWindow() {
+    DispatchQueue.main.async {
+        guard let w = NSApp.keyWindow, let v = w.contentView else { return }
+        let size = v.fittingSize
+        var f = w.frame
+        f.origin.y += f.height - (size.height + (f.height - v.frame.height))
+        f.size = NSSize(width: size.width, height: size.height + (f.height - v.frame.height))
+        w.setFrame(f, display: true, animate: true)
+    }
 }
 
 @MainActor

@@ -28,6 +28,11 @@ enum Snapshot {
         }
         state.music.setArtwork(art)
         DemoData.apply(to: state)
+        state.matches.overrideTeam = Teams.superLig[0]
+        await state.matches.fetch()
+        state.clipboard.setDemo(["github.com/mahmutceelik/centik", "Toplantı notları: Perşembe 14:00, ürün sunumu",
+                                 "brew install --cask centik", "Saygı yaşamdan uzun sürer.",
+                                 "mahmut@ornek.com", "İstanbul, Kadıköy — Moda Caddesi No: 12"])
         state.shelf.items = [URL(fileURLWithPath: "/System/Applications/Notes.app"),
                              URL(fileURLWithPath: "/etc/hosts")]
         // Kapalı hal + canlı etkinlik
@@ -37,7 +42,7 @@ enum Snapshot {
         state.prayerAlert = PrayerAlert(name: "Akşam", minutes: 12)
         render(state, to: dir.appendingPathComponent("kapali-vakit.png"), height: 60)
         state.prayerAlert = nil
-        await state.prayer.load()
+        await state.prayer.loadDemo(city: "İstanbul")
         state.isOpen = true
 
         for tab in NotchTab.allCases {
@@ -61,6 +66,8 @@ enum Snapshot {
         prefs.enabled = [.muzik, .raf, .kur, .takvim]
         save(SettingsView(prefs: prefs, nativeControls: false).background(Color(white: 0.96)), to: dir.appendingPathComponent("ayarlar.png"))
         save(OnboardingView(prefs: prefs).background(Color(white: 0.96)), to: dir.appendingPathComponent("hosgeldin.png"))
+        save(MarketPickerView(prefs: prefs).background(Color(white: 0.96)), to: dir.appendingPathComponent("piyasa-sec.png"))
+        save(TeamPickerView(prefs: prefs) {}.background(Color(white: 0.96)), to: dir.appendingPathComponent("takim-sec.png"))
         return true
     }
 

@@ -154,6 +154,14 @@ final class PrayerStore: ObservableObject {
         }
     }
 
+    /// Ekran görüntüsü modu: kullanıcının şehrini değiştirmeden belirli bir şehirle yükle
+    func loadDemo(city demoCity: String) async {
+        let real = UserDefaults.standard.string(forKey: "prayer.city")
+        city = demoCity          // didSet kaydeder ve yükler
+        await load()
+        if let real { UserDefaults.standard.set(real, forKey: "prayer.city") } else { UserDefaults.standard.removeObject(forKey: "prayer.city") }
+    }
+
     /// Ekran görüntüsü modu için
     func setDemo(today: [PrayerTime], now: Date) {
         self.today = today; self.now = now

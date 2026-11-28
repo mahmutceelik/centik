@@ -45,6 +45,10 @@ struct NotchView: View {
                     PrayerActivityView(alert: alert, height: state.notchSize.height)
                         .padding(.horizontal, topR + 10)
                         .transition(.opacity)
+                } else if !open, let m = state.liveMatch {
+                    LiveMatchView(match: m, height: state.notchSize.height)
+                        .padding(.horizontal, topR + 10)
+                        .transition(.opacity)
                 } else if !open, state.musicActivity {
                     LiveActivityView(music: state.music, height: state.notchSize.height, animated: !state.snapshotMode)
                         .padding(.horizontal, topR + 8)
@@ -88,9 +92,11 @@ struct NotchView: View {
                 case .muzik: MusicWidget(music: state.music)
                 case .raf: ShelfWidget(shelf: state.shelf, scrolls: !state.snapshotMode)
                 case .vakit: PrayerWidget(prayer: state.prayer, nativeControls: !state.snapshotMode)
-                case .kur: MarketWidget(market: state.market)
+                case .kur: MarketWidget(market: state.market, scrolls: !state.snapshotMode)
                 case .takvim: CalendarWidget(agenda: state.agenda, scrolls: !state.snapshotMode)
                 case .animsatici: RemindersWidget(agenda: state.agenda, scrolls: !state.snapshotMode)
+                case .futbol: MatchesWidget(store: state.matches)
+                case .pano: ClipboardWidget(store: state.clipboard, scrolls: !state.snapshotMode)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

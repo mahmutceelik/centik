@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import EventKit
 import SwiftUI
 
@@ -35,7 +36,33 @@ final class AgendaStore: ObservableObject {
     /// İşaretlenip kaybolmayı bekleyen anımsatıcılar
     @Published var completing: Set<String> = []
 
+    private var googleBag: AnyCancellable?
+    private var lastGoogleFetch: Date?
+
+    /// Apple Takvim + doğrudan Google Takvim etkinlikleri (aynı başlık ve saattekiler birleştirilir)
+    var allEvents: [Event] {
+        let g = demoLocked ? [] : GoogleCalendar.shared.events
+        var seen = Set(events.map { "\($0.title)|\($0.start.timeIntervalSince1970)" })
+        let extra = g.filter { $0.end > Date() && seen.insert("\($0.title)|\($0.start.timeIntervalSince1970)").inserted }
+        let cal = Calendar.current
+        return (events + extra)
+            .sorted { ($0.allDay ? 0 : 1, $0.start) < ($1.allDay ? 0 : 1, $1.start) }
+            .sorted { cal.startOfDay(for: $0.start) < cal.startOfDay(for: $1.start) }
+    }
+
+    var googleConnected: Bool { GoogleCalendar.shared.connected }
+
+    func refreshGoogleIfNeeded() {
+        guard GoogleCalendar.shared.connected else { return }
+        if let l = lastGoogleFetch, Date().timeIntervalSince(l) < 300 { return }
+        lastGoogleFetch = Date()
+        Task { await GoogleCalendar.shared.refresh() }
+    }
+
     init() {
+        googleBag = GoogleCalendar.shared.objectWillChange.sink { [weak self] in
+            DispatchQueue.main.async { self?.objectWillChange.send() }
+        }
         refreshStatus()
         NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reload() }
@@ -198,7 +225,7 @@ struct CalendarWidget: View {
     var scrolls = true
 
     var body: some View {
-        switch agenda.calendarAccess {
+        switch agenda.calendarAccess == .granted || agenda.googleConnected ? .granted : agenda.calendarAccess {
         case .granted: list
         case .unknown, .denied:
             PermissionCard(icon: "calendar.badge.plus", title: "Takvimini burada gör",
@@ -211,7 +238,7 @@ struct CalendarWidget: View {
 
     private var list: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if agenda.events.isEmpty {
+            if agenda.allEvents.isEmpty {
                 VStack(spacing: 6) {
                     Image(systemName: "calendar").font(.system(size: 24)).foregroundStyle(.white.opacity(0.4))
                     Text("Bugün ve yarın etkinlik yok 🎉").font(.system(size: 13, weight: .medium))
@@ -228,7 +255,7 @@ struct CalendarWidget: View {
                     }
                 }
             }
-            if !agenda.hasGoogleAccount {
+            if !agenda.hasGoogleAccount && !agenda.googleConnected {
                 Button {
                     NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension")!)
                 } label: {
@@ -243,8 +270,8 @@ struct CalendarWidget: View {
 
     private var groups: [(String, [AgendaStore.Event])] {
         let cal = Calendar.current
-        let today = agenda.events.filter { cal.isDateInToday($0.start) || ($0.start < Date() && !cal.isDateInTomorrow($0.start)) }
-        let tomorrow = agenda.events.filter { cal.isDateInTomorrow($0.start) }
+        let today = agenda.allEvents.filter { cal.isDateInToday($0.start) || ($0.start < Date() && !cal.isDateInTomorrow($0.start)) }
+        let tomorrow = agenda.allEvents.filter { cal.isDateInTomorrow($0.start) }
         return [("BUGÜN", today), ("YARIN", tomorrow)].filter { !$0.1.isEmpty }
     }
 

@@ -1,79 +1,135 @@
+import AppKit
 import Foundation
 import SwiftUI
 
 struct Quote: Identifiable {
-    let id: String       // API anahtarı
+    let id: String       // "fx:USD", "crypto:bitcoin", "stock:THYAO.IS"
     let name: String
     let price: Double
     let change: Double   // yüzde
     var symbol = "₺"
-    var subtitle: String? // ör. kriptonun TL karşılığı
+    var subtitle: String?
 }
 
-/// Döviz & altın: finans.truncgil.com · Kripto: CoinGecko (ikisi de ücretsiz, anahtarsız)
-/// İleride: kullanıcı kendi listesini seçebilecek (kişiselleştirilmiş piyasa).
+/// Piyasa listesinde seçilebilecek bir varlık
+struct Asset: Identifiable, Hashable {
+    enum Kind: String { case fx, gold, crypto, stock }
+    let kind: Kind
+    let code: String     // USD, GRA, bitcoin, THYAO.IS
+    let name: String
+    var id: String { "\(kind.rawValue):\(code)" }
+
+    static func parse(_ id: String) -> Asset? {
+        let parts = id.split(separator: ":", maxSplits: 1).map(String.init)
+        guard parts.count == 2, let k = Kind(rawValue: parts[0]) else { return nil }
+        return Catalog.all.first { $0.id == id } ?? Asset(kind: k, code: parts[1], name: Catalog.displayName(parts[1]))
+    }
+}
+
+enum Catalog {
+    static let fx: [Asset] = [("USD", "Dolar"), ("EUR", "Euro"), ("GBP", "Sterlin"), ("CHF", "İsviçre Frangı"),
+                              ("JPY", "Japon Yeni"), ("SAR", "Suudi Riyali"), ("AED", "BAE Dirhemi"),
+                              ("RUB", "Ruble"), ("CNY", "Yuan"), ("AZN", "Manat")]
+        .map { Asset(kind: .fx, code: $0.0, name: $0.1) }
+    static let gold: [Asset] = [("GRA", "Gram Altın"), ("CEYREKALTIN", "Çeyrek Altın"), ("YARIMALTIN", "Yarım Altın"),
+                                ("TAMALTIN", "Tam Altın"), ("CUMHURIYETALTINI", "Cumhuriyet Altını")]
+        .map { Asset(kind: .gold, code: $0.0, name: $0.1) }
+    static let crypto: [Asset] = [("bitcoin", "Bitcoin"), ("ethereum", "Ethereum"), ("solana", "Solana"),
+                                  ("ripple", "XRP"), ("binancecoin", "BNB"), ("dogecoin", "Dogecoin"),
+                                  ("cardano", "Cardano"), ("avalanche-2", "Avalanche"), ("tether", "Tether")]
+        .map { Asset(kind: .crypto, code: $0.0, name: $0.1) }
+    static let stocks: [Asset] = [("XU100.IS", "BIST 100"), ("THYAO.IS", "THY"), ("ASELS.IS", "Aselsan"),
+                                  ("BIMAS.IS", "BİM"), ("GARAN.IS", "Garanti"), ("AKBNK.IS", "Akbank"),
+                                  ("KCHOL.IS", "Koç Holding"), ("TUPRS.IS", "Tüpraş"), ("EREGL.IS", "Ereğli"),
+                                  ("AAPL", "Apple"), ("NVDA", "Nvidia"), ("TSLA", "Tesla"), ("MSFT", "Microsoft"),
+                                  ("GOOGL", "Alphabet"), ("AMZN", "Amazon")]
+        .map { Asset(kind: .stock, code: $0.0, name: $0.1) }
+    static let all = fx + gold + crypto + stocks
+    static let defaults = ["fx:USD", "fx:EUR", "fx:GBP", "gold:GRA", "gold:CEYREKALTIN", "crypto:bitcoin", "crypto:ethereum"]
+
+    static func displayName(_ code: String) -> String {
+        code.replacingOccurrences(of: ".IS", with: "")
+    }
+}
+
+/// Döviz & altın: finans.truncgil.com · Kripto: CoinGecko · Hisse: Yahoo Finance (hepsi anahtarsız)
 @MainActor
 final class MarketStore: ObservableObject {
-    @Published var quotes: [Quote] = []
-    @Published var crypto: [Quote] = []
+    @Published var all: [Quote] = []
     @Published var updated: Date?
     @Published var error: String?
     private var lastFetch: Date?
-
-    private let wanted: [(String, String)] = [
-        ("USD", "Dolar"), ("EUR", "Euro"), ("GBP", "Sterlin"),
-        ("GRA", "Gram Altın"), ("CEYREKALTIN", "Çeyrek Altın"),
-    ]
-    private let coins: [(String, String)] = [("bitcoin", "Bitcoin"), ("ethereum", "Ethereum")]
-
-    var all: [Quote] { quotes + crypto }
 
     func refreshIfNeeded() {
         if let lastFetch, Date().timeIntervalSince(lastFetch) < 300 { return }
         Task { await fetch() }
     }
 
+    func reset() { lastFetch = nil; Task { await fetch() } }
+
     func fetch() async {
         lastFetch = Date()
-        async let fx = fetchFX()
-        async let cr = fetchCrypto()
-        let (f, c) = await (fx, cr)
-        if let f { quotes = f }
-        if let c { crypto = c }
-        if f == nil && c == nil {
-            error = "Veriler alınamadı"
-            lastFetch = nil
+        let assets = Preferences.shared.marketItems.compactMap(Asset.parse)
+        async let fx = fetchFX(assets.filter { $0.kind == .fx || $0.kind == .gold })
+        async let cr = fetchCrypto(assets.filter { $0.kind == .crypto })
+        async let st = fetchStocks(assets.filter { $0.kind == .stock })
+        let (f, c, s) = await (fx, cr, st)
+        let byID = Dictionary((f + c + s).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let ordered = assets.compactMap { byID[$0.id] } // kullanıcının sırası
+        if ordered.isEmpty && !assets.isEmpty {
+            error = "Veriler alınamadı"; lastFetch = nil
         } else {
-            error = nil
-            updated = Date()
+            all = ordered; error = nil; updated = Date()
         }
     }
 
-    private func fetchFX() async -> [Quote]? {
-        let url = URL(string: "https://finans.truncgil.com/v4/today.json")!
-        guard let (data, _) = try? await URLSession.shared.data(from: url),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-        return wanted.compactMap { key, name in
-            guard let d = json[key] as? [String: Any],
-                  let s = (d["Selling"] as? NSNumber)?.doubleValue else { return nil }
-            return Quote(id: key, name: name, price: s, change: (d["Change"] as? NSNumber)?.doubleValue ?? 0)
+    private func fetchFX(_ assets: [Asset]) async -> [Quote] {
+        guard !assets.isEmpty,
+              let (data, _) = try? await URLSession.shared.data(from: URL(string: "https://finans.truncgil.com/v4/today.json")!),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [] }
+        return assets.compactMap { a in
+            guard let d = json[a.code] as? [String: Any], let s = (d["Selling"] as? NSNumber)?.doubleValue else { return nil }
+            return Quote(id: a.id, name: a.name, price: s, change: (d["Change"] as? NSNumber)?.doubleValue ?? 0)
         }
     }
 
-    private func fetchCrypto() async -> [Quote]? {
-        let ids = coins.map(\.0).joined(separator: ",")
-        let url = URL(string: "https://api.coingecko.com/api/v3/simple/price?ids=\(ids)&vs_currencies=usd,try&include_24hr_change=true")!
-        guard let (data, _) = try? await URLSession.shared.data(from: url),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: [String: Double]] else { return nil }
-        return coins.compactMap { id, name in
-            guard let c = json[id], let usd = c["usd"] else { return nil }
-            let tl = c["try"].map { "₺" + Self.compact($0) }
-            return Quote(id: id, name: name, price: usd, change: c["usd_24h_change"] ?? 0, symbol: "$", subtitle: tl)
+    private func fetchCrypto(_ assets: [Asset]) async -> [Quote] {
+        guard !assets.isEmpty else { return [] }
+        let ids = assets.map(\.code).joined(separator: ",")
+        guard let (data, _) = try? await URLSession.shared.data(from: URL(string: "https://api.coingecko.com/api/v3/simple/price?ids=\(ids)&vs_currencies=usd,try&include_24hr_change=true")!),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: [String: Double]] else { return [] }
+        return assets.compactMap { a in
+            guard let c = json[a.code], let usd = c["usd"] else { return nil }
+            return Quote(id: a.id, name: a.name, price: usd, change: c["usd_24h_change"] ?? 0, symbol: "$",
+                         subtitle: c["try"].map { "₺" + Self.compact($0) })
+        }
+    }
+
+    private func fetchStocks(_ assets: [Asset]) async -> [Quote] {
+        await withTaskGroup(of: Quote?.self) { group in
+            for a in assets {
+                group.addTask {
+                    let sym = a.code.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? a.code
+                    var req = URLRequest(url: URL(string: "https://query1.finance.yahoo.com/v8/finance/chart/\(sym)?range=1d&interval=1d")!)
+                    req.setValue("Mozilla/5.0", forHTTPHeaderField: "User-Agent")
+                    guard let (data, _) = try? await URLSession.shared.data(for: req),
+                          let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                          let meta = (((json["chart"] as? [String: Any])?["result"] as? [[String: Any]])?.first)?["meta"] as? [String: Any],
+                          let price = (meta["regularMarketPrice"] as? NSNumber)?.doubleValue else { return nil }
+                    let prev = (meta["chartPreviousClose"] as? NSNumber)?.doubleValue ?? price
+                    let cur = meta["currency"] as? String ?? "USD"
+                    let symbol = cur == "TRY" ? "₺" : cur == "USD" ? "$" : cur == "EUR" ? "€" : cur + " "
+                    return Quote(id: a.id, name: a.name, price: price, change: prev == 0 ? 0 : (price - prev) / prev * 100, symbol: symbol)
+                }
+            }
+            var out: [Quote] = []
+            for await q in group { if let q { out.append(q) } }
+            return out
         }
     }
 
     /// 3035031 → "3,04 Mn"
-    static func compact(_ v: Double) -> String {
+    nonisolated static func compact(_ v: Double) -> String {
         let tr = Locale(identifier: "tr_TR")
         if v >= 1_000_000 { return (v / 1_000_000).formatted(.number.precision(.fractionLength(2)).locale(tr)) + " Mn" }
         return v.formatted(.number.precision(.fractionLength(0)).locale(tr))
@@ -82,32 +138,53 @@ final class MarketStore: ObservableObject {
 
 struct MarketWidget: View {
     @ObservedObject var market: MarketStore
+    var scrolls = true
     private let tr = Locale(identifier: "tr_TR")
 
     var body: some View {
         if market.all.isEmpty {
-            Text(market.error ?? "Yükleniyor…")
-                .font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: 8) {
+                Text(market.error ?? (Preferences.shared.marketItems.isEmpty ? "Listen boş" : "Yükleniyor…"))
+                    .font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
+                if Preferences.shared.marketItems.isEmpty { editButton }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             VStack(alignment: .leading, spacing: 6) {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
-                    ForEach(market.all) { q in card(q) }
-                }
-                if let u = market.updated {
-                    Text("Son güncelleme: \(u.formatted(.dateTime.hour().minute().locale(tr)))")
-                        .font(.system(size: 9)).foregroundStyle(.white.opacity(0.35))
+                if scrolls && market.all.count > 8 {
+                    ScrollView(showsIndicators: false) { grid }
+                } else { grid }
+                HStack {
+                    if let u = market.updated {
+                        Text("Son güncelleme: \(u.formatted(.dateTime.hour().minute().locale(tr)))")
+                            .font(.system(size: 9)).foregroundStyle(.white.opacity(0.35))
+                    }
+                    Spacer()
+                    editButton
                 }
             }
         }
     }
 
+    private var editButton: some View {
+        Button { MarketPickerWindow.show() } label: {
+            Label("Listeyi düzenle", systemImage: "slider.horizontal.3").font(.system(size: 10, weight: .medium))
+        }
+        .buttonStyle(.plain).foregroundStyle(.white.opacity(0.5))
+    }
+
+    private var grid: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
+            ForEach(market.all) { q in card(q) }
+        }
+    }
+
     private func card(_ q: Quote) -> some View {
         let up = q.change >= 0
-        let digits = q.symbol == "$" && q.price > 1000 ? 0 : 2
+        let digits = q.price >= 1000 ? 0 : q.price < 1 ? 4 : 2
         return VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 4) {
-                Text(q.name).font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.6))
+                Text(q.name).font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
                 Spacer(minLength: 0)
                 Label("%" + abs(q.change).formatted(.number.precision(.fractionLength(2)).locale(tr)),
                       systemImage: up ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill")
@@ -127,5 +204,104 @@ struct MarketWidget: View {
         .padding(.horizontal, 9).padding(.vertical, 7)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.07)))
+    }
+}
+
+// MARK: - Liste düzenleme
+
+@MainActor
+final class SymbolInput: ObservableObject {
+    @Published var text = ""
+}
+
+struct MarketPickerView: View {
+    @ObservedObject var prefs: Preferences
+    @ObservedObject var input = SymbolInput()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Piyasa listem").font(.system(size: 20, weight: .bold))
+                Text("Çentikte görmek istediklerini seç. Seçtiğin sırayla görünür.").foregroundStyle(.secondary)
+            }
+            group("Döviz", Catalog.fx)
+            group("Altın", Catalog.gold)
+            group("Kripto", Catalog.crypto)
+            group("Hisse senetleri", Catalog.stocks + custom)
+            HStack {
+                TextField("Başka bir hisse sembolü (ör. SASA.IS, META)", text: $input.text)
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit(addSymbol)
+                Button("Ekle", action: addSymbol).disabled(input.text.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            Text("Borsa İstanbul hisseleri için sonuna .IS ekle. TradingView ve Apple Borsa izleme listelerini dışarıya açmadığı için listeni buradan kurman gerekiyor.")
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(24)
+        .frame(width: 600)
+    }
+
+    /// Katalogda olmayan, kullanıcının eklediği semboller
+    private var custom: [Asset] {
+        prefs.marketItems.compactMap(Asset.parse).filter { $0.kind == .stock && !Catalog.stocks.contains($0) }
+    }
+
+    private func addSymbol() {
+        let s = input.text.trimmingCharacters(in: .whitespaces).uppercased()
+        guard !s.isEmpty else { return }
+        let id = "stock:\(s)"
+        if !prefs.marketItems.contains(id) { prefs.marketItems.append(id) }
+        input.text = ""
+    }
+
+    private func group(_ title: String, _ assets: [Asset]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.headline)
+            FlowLayout(spacing: 6) {
+                ForEach(assets) { a in
+                    let on = prefs.marketItems.contains(a.id)
+                    Button {
+                        if on { prefs.marketItems.removeAll { $0 == a.id } } else { prefs.marketItems.append(a.id) }
+                    } label: {
+                        HStack(spacing: 4) {
+                            if on { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)) }
+                            Text(a.name).font(.system(size: 12, weight: .medium))
+                        }
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(Capsule().fill(on ? Color.accentColor.opacity(0.2) : Color.primary.opacity(0.06)))
+                        .overlay(Capsule().strokeBorder(on ? Color.accentColor : .clear))
+                        .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+}
+
+/// Satır sonunda alta geçen basit yerleşim
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxW = proposal.width ?? 600
+        var x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x + s.width > maxW, x > 0 { x = 0; y += rowH + spacing; rowH = 0 }
+            x += s.width + spacing; rowH = max(rowH, s.height)
+        }
+        return CGSize(width: maxW, height: y + rowH)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, rowH: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x + s.width > bounds.maxX, x > bounds.minX { x = bounds.minX; y += rowH + spacing; rowH = 0 }
+            v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
+            x += s.width + spacing; rowH = max(rowH, s.height)
+        }
     }
 }

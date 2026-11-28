@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Çentik — MacBook çentiğin için Türkçe panel</title>
+<meta name="description" content="MacBook'un çentiğini işe yarar bir panele çeviren, baştan sona Türkçe, ücretsiz ve açık kaynak macOS uygulaması.">
+<meta property="og:title" content="Çentik — MacBook çentiğin için Türkçe panel">
+<meta property="og:description" content="Müzik, namaz vakitleri, döviz/altın/kripto, takvim, maçlar, pano geçmişi ve günün sözü — çentiğinde.">
+<meta property="og:image" content="https://mahmutceelik.github.io/centik/linkedin-kapak.png">
+<link rel="icon" href="site/simge.png">
+<style>
+  :root {
+    --bg: #0b0d22; --bg2: #161236; --ink: #f4f2ff; --dim: #b9b4d6; --mute: #8a85ab;
+    --accent: #ff8fa3; --line: rgba(255,255,255,.08); --card: rgba(255,255,255,.04);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    color: var(--ink); background: var(--bg);
+    background-image: radial-gradient(1200px 600px at 50% -10%, #5b2a63 0%, transparent 60%),
+                      linear-gradient(180deg, var(--bg2), var(--bg) 900px);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+  nav .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; }
+  nav .brand img { width: 30px; height: 30px; }
+  nav .links a { color: var(--dim); text-decoration: none; margin-left: 22px; font-size: 15px; }
+  nav .links a:hover { color: var(--ink); }
+
+  header { text-align: center; padding: 64px 0 40px; }
+  header img.icon { width: 132px; height: 132px; filter: drop-shadow(0 18px 40px rgba(0,0,0,.45)); }
+  h1 { font-size: clamp(44px, 7vw, 76px); line-height: 1.05; letter-spacing: -.02em; margin: 18px 0 14px; }
+  .lead { font-size: clamp(18px, 2.2vw, 22px); color: var(--dim); max-width: 640px; margin: 0 auto; }
+  .chips { display: flex; gap: 8px; justify-content: center; margin: 22px 0 30px; flex-wrap: wrap; }
+  .chip { font-size: 14px; padding: 5px 12px; border-radius: 99px; background: rgba(255,255,255,.08); color: var(--dim); }
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 12px;
+         font-weight: 600; text-decoration: none; transition: transform .15s, background .15s; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn.primary { background: var(--ink); color: #14112e; }
+  .btn.ghost { background: rgba(255,255,255,.08); border: 1px solid var(--line); }
+  .req { margin-top: 12px; font-size: 13px; color: var(--mute); }
+
+  .video { margin: 48px auto 0; max-width: 880px; border-radius: 18px; overflow: hidden;
+           border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+  .video video { display: block; width: 100%; height: auto; }
+
+  section { padding: 88px 0 0; }
+  h2 { font-size: clamp(30px, 4vw, 40px); letter-spacing: -.01em; line-height: 1.15; }
+  .sub { color: var(--dim); margin-top: 8px; max-width: 620px; }
+
+  .feature { display: grid; grid-template-columns: 1fr 1.25fr; gap: 48px; align-items: center; padding: 56px 0;
+             border-bottom: 1px solid var(--line); }
+  .feature:nth-child(even) { grid-template-columns: 1.25fr 1fr; }
+  .feature:nth-child(even) .text { order: 2; }
+  .feature .text h3 { font-size: 26px; margin-bottom: 8px; letter-spacing: -.01em; }
+  .feature .text p { color: var(--dim); }
+  .feature .text .tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em;
+                        color: var(--accent); margin-bottom: 10px; text-transform: uppercase; }
+  .feature img { width: 100%; height: auto; filter: drop-shadow(0 20px 40px rgba(0,0,0,.45)); }
+  .stack { display: grid; gap: 16px; }
+
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 32px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .card .n { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,143,163,.15); color: var(--accent);
+             display: grid; place-items: center; font-weight: 700; font-size: 14px; margin-bottom: 12px; }
+  .card h4 { font-size: 17px; margin-bottom: 4px; }
+  .card p { color: var(--dim); font-size: 15px; }
+  code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; background: rgba(255,255,255,.08);
+         padding: 2px 6px; border-radius: 6px; }
+
+  .support { text-align: center; padding: 96px 0 40px; }
+  .support .cta { margin-top: 24px; }
+  footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 28px 0 40px; color: var(--mute); font-size: 14px;
+           display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+  @media (max-width: 820px) {
+    .feature, .feature:nth-child(even) { grid-template-columns: 1fr; gap: 24px; }
+    .feature:nth-child(even) .text { order: 0; }
+    .grid3 { grid-template-columns: 1fr; }
+    nav .links { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#"><img src="site/simge.png" alt="">Çentik</a>
+    <div class="links">
+      <a href="#ozellikler">Özellikler</a>
+      <a href="#kurulum">Kurulum</a>
+      <a href="https://github.com/mahmutceelik/centik">GitHub</a>
+    </div>
+  </nav>
+
+  <header>
+    <img class="icon" src="site/simge.png" alt="Çentik simgesi">
+    <h1>Çentiğin artık<br>boş durmuyor.</h1>
+    <p class="lead">MacBook'un ekranındaki çentiği işe yarar bir panele çeviren, baştan sona Türkçe bir macOS uygulaması. Fareyi çentiğe götür, panel açılsın.</p>
+    <div class="chips"><span class="chip">🇹🇷 Türkçe</span><span class="chip">Ücretsiz</span><span class="chip">Açık kaynak (MIT)</span><span class="chip">Intel + Apple Silicon</span></div>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/mahmutceelik/centik/releases/latest/download/Centik.dmg">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14"/></svg>
+        macOS için indir
+      </a>
+      <a class="btn ghost" href="https://github.com/mahmutceelik/centik">⭐ GitHub'da yıldız ver</a>
+    </div>
+    <p class="req">macOS 14 veya üstü · en iyi deneyim çentikli MacBook'larda</p>
+    <div class="video">
+      <video src="site/demo.mp4" autoplay muted loop playsinline poster="site/muzik.png"></video>
+    </div>
+  </header>
+
+  <section id="ozellikler">
+    <h2>Çentiğinde ihtiyacın olan her şey</h2>
+    <p class="sub">İstediğin bölümleri aç, sırasını değiştir, arka plan rengini seç. Kapalıyken siyah kalır, gerçek çentikle kaynaşır.</p>
+
+    <div class="features">
+      <div class="feature">
+        <div class="text">
+          <span class="tag">Müzik ve video</span>
+          <h3>Ne çalıyorsa, çentikte</h3>
+          <p>Spotify, Apple Müzik, Chrome, Safari, YouTube… Kapak, şarkı adı ve kontroller panelde. Kapalıyken çentiğin yanında, rengini albüm kapağından alan Apple tarzı bir ses dalgası oynar.</p>
+        </div>
+        <div class="stack"><img src="site/kapali.png" alt="Kapalı çentikte ses dalgası"><img src="site/muzik.png" alt="Müzik paneli"></div>
+      </div>
+
+      <div class="feature">
+        <div class="text">
+          <span class="tag">Vakit</span>
+          <h3>Namaz vakitleri ve hatırlatma</h3>
+          <p>81 il için Diyanet vakitleri. Sıradaki vakte geri sayım; vakte 15 dakika kala çentikte küçük, altın renkli bir hatırlatma.</p>
+        </div>
+        <div class="stack"><img src="site/vakit.png" alt="Namaz vakitleri paneli"><img src="site/kapali-vakit.png" alt="Kapalı çentikte vakit hatırlatması"></div>
+      </div>
+
+      <div class="feature">
+        <div class="text">
+          <span class="tag">Piyasa</span>
+          <h3>Kendi listen: döviz, altın, kripto, hisse</h3>
+          <p>Dolar, Euro, gram ve çeyrek altın, Bitcoin, Ethereum; Borsa İstanbul ve ABD hisseleri. Ne görmek istediğini sen seçersin.</p>
+        </div>
+        <img src="site/kur.png" alt="Piyasa paneli">
+      </div>
+
+      <div class="feature">
+        <div class="text">
+          <span class="tag">Maçlar</span>
+          <h3>Takımının fikstürü ve canlı skor</h3>
+          <p>Süper Lig ya da Avrupa'dan takımını seç; son maçlar, sıradaki maçlar ve maç sırasında çentikte canlı skor. Takım tutmuyorsan bu bölüm hiç görünmez.</p>
+        </div>
+        <img src="site/futbol.png" alt="Maçlar paneli">
+      </div>
+
+      <div class="feature">
+        <div class="text">
+          <span class="tag">Takvim ve anımsatıcılar</span>
+          <h3>Gününü bir bakışta gör</h3>
+          <p>Apple ve Google Takvim etkinliklerin, Apple Anımsatıcılar'daki yapılacakların. Tek tıkla tamamla. İzin yalnızca sen istediğinde istenir.</p>
+        </div>
+        <div class="stack"><img src="site/takvim.png" alt="Takvim paneli"><img src="site/animsatici.png" alt="Anımsatıcılar paneli"></div>
+      </div>
+
+      <div class="feature">
+        <div class="text">
+          <span class="tag">Pano ve günün sözü</span>
+          <h3>Küçük ama her gün işe yarar</h3>
+          <p>Son kopyaladığın yazılar tek tıkla tekrar panoda (parola yöneticilerinden kopyalananlar hiç alınmaz). Panelin altında her gün yeni bir söz; tek tıkla paylaşılabilir görsel.</p>
+        </div>
+        <div class="stack"><img src="site/pano.png" alt="Pano geçmişi paneli"><img src="site/soz-paylasim.png" alt="Günün sözü paylaşım görseli" style="border-radius:14px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="kurulum">
+    <h2>Üç adımda kurulum</h2>
+    <div class="grid3">
+      <div class="card"><div class="n">1</div><h4>İndir</h4><p><a href="https://github.com/mahmutceelik/centik/releases/latest/download/Centik.dmg">Centik.dmg</a> dosyasını indir ve aç.</p></div>
+      <div class="card"><div class="n">2</div><h4>Uygulamalar'a sürükle</h4><p>Çentik'i yandaki Uygulamalar klasörüne bırak ve aç.</p></div>
+      <div class="card"><div class="n">3</div><h4>İlk açılış</h4><p>macOS uyarı verirse: <strong>Sistem Ayarları → Gizlilik ve Güvenlik → "Yine de Aç"</strong>. Bir kez yeterli.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Gizlilik</h2>
+    <div class="grid3">
+      <div class="card"><h4>Hesap yok, takip yok</h4><p>Çentik hiçbir analiz ya da reklam aracı içermez. Kodun tamamı açık.</p></div>
+      <div class="card"><h4>Verilerin Mac'inde</h4><p>Takvim, anımsatıcı ve pano verileri Mac'inden çıkmaz. Pano geçmişi diske bile yazılmaz.</p></div>
+      <div class="card"><h4>İzin sende</h4><p>Takvim ve anımsatıcı izinleri yalnızca ilgili bölümü açıp "İzin Ver"e bastığında istenir.</p></div>
+    </div>
+  </section>
+
+  <div class="support">
+    <h2>Beğendiysen destek ol 💜</h2>
+    <p class="sub" style="margin:8px auto 0">Çentik ücretsiz ve açık kaynak. Bir yıldız, bir paylaşım ya da bir hata bildirimi çok işe yarar.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/mahmutceelik/centik">⭐ Yıldız ver</a>
+      <a class="btn ghost" href="https://github.com/mahmutceelik/centik/issues/new/choose">Hata bildir / fikir öner</a>
+    </div>
+  </div>
+
+  <footer>
+    <span>Çentik · MIT lisansı · <a href="https://github.com/mahmutceelik/centik">Kaynak kod</a></span>
+    <span>Claude ile geliştirildi · <a href="https://github.com/cshariq/Sapphire">Sapphire</a>'dan ilham alındı</span>
+  </footer>
+</div>
+</body>
+</html>

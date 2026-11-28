@@ -371,9 +371,11 @@ struct QuoteCard: View {
                     .foregroundStyle(.white)
                     .lineSpacing(6)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("— " + quote.author)
-                    .font(.system(size: 28, weight: .medium, design: .serif))
-                    .foregroundStyle(.white.opacity(0.65))
+                if !quote.author.isEmpty {
+                    Text("— " + quote.author)
+                        .font(.system(size: 28, weight: .medium, design: .serif))
+                        .foregroundStyle(.white.opacity(0.65))
+                }
                 Spacer()
                 Spacer()
                 HStack(spacing: 10) {

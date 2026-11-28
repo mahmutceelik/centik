@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; }
+  body {
+    width: 2000px; height: 1500px; position: relative; overflow: hidden; color: #e8f1ff;
+    font-family: "SF Mono", Menlo, monospace;
+    background-color: #0b2545;
+    background-image:
+      linear-gradient(rgba(255,255,255,.09) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.09) 1px, transparent 1px),
+      linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+    background-size: 200px 200px, 200px 200px, 40px 40px, 40px 40px;
+  }
+  .frame { position: absolute; inset: 24px; border: 2px solid rgba(232,241,255,.55); }
+  .frame::after { content: ""; position: absolute; inset: 8px; border: 1px solid rgba(232,241,255,.25); }
+
+  .title { position: absolute; left: 70px; top: 60px; }
+  .title .big { font-family: "Avenir Next Condensed", "Helvetica Neue"; font-weight: 800; font-size: 120px; line-height: .9; letter-spacing: 2px; }
+  .title .small { font-size: 26px; letter-spacing: 6px; color: #8fd3ff; margin-top: 10px; }
+
+  .layer { position: absolute; left: 1000px; width: 640px; transform-origin: center;
+           transform: translate(-50%, -50%) rotateX(56deg) rotateZ(-34deg); }
+  .layer img { display: block; width: 100%; filter: drop-shadow(0 30px 24px rgba(0,0,0,.55)); }
+  .layer.closed { width: 640px; }
+  .tag { position: absolute; font-size: 16px; color: #8fd3ff; letter-spacing: 3px; }
+
+  .callout { position: absolute; width: 470px; }
+  .callout .n { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 2px solid #ff8fa3; color: #ff8fa3;
+                border-radius: 50%; font-size: 15px; font-weight: 700; margin-right: 10px; vertical-align: middle; }
+  .callout .h { display: inline; font-family: "Avenir Next Condensed"; font-weight: 700; font-size: 30px; letter-spacing: 2px; vertical-align: middle; }
+  .callout .d { font-size: 17px; line-height: 1.5; color: #c4d6ef; margin-top: 6px; padding-left: 42px; }
+  .callout .d b { color: #fff; font-weight: 700; }
+  .right .d { padding-left: 42px; }
+
+  svg { position: absolute; inset: 0; }
+  .dim { position: absolute; font-size: 16px; color: #8fd3ff; letter-spacing: 1px; }
+
+  .block { position: absolute; right: 50px; bottom: 50px; border: 2px solid rgba(232,241,255,.7); font-size: 15px; background: rgba(11,37,69,.85); }
+  .block table { border-collapse: collapse; }
+  .block td { border: 1px solid rgba(232,241,255,.35); padding: 8px 14px; }
+  .block td.k { color: #8fd3ff; letter-spacing: 2px; font-size: 13px; }
+  .block td.v { color: #fff; font-weight: 700; }
+  .block .name { font-family: "Avenir Next Condensed"; font-size: 34px; font-weight: 800; letter-spacing: 3px; }
+</style>
+</head>
+<body>
+<div class="frame"></div>
+<svg id="svg" width="2000" height="1500"></svg>
+
+<div class="title">
+  <div class="big">ÇENTİK</div>
+  <div class="small">PATLATILMIŞ GÖRÜNÜŞ · 20 cm² · 1:1</div>
+</div>
+
+<!-- katmanlar (üstten alta) -->
+<div class="layer closed" style="top:330px"><img src="../docs/site/kapali.png"></div>
+<div class="layer" style="top:470px"><img src="../docs/site/muzik.png"></div>
+<div class="layer" style="top:610px"><img src="../docs/site/vakit.png"></div>
+<div class="layer" style="top:750px"><img src="../docs/site/kur.png"></div>
+<div class="layer" style="top:890px"><img src="../docs/site/futbol.png"></div>
+<div class="layer" style="top:1030px"><img src="../docs/site/takvim.png"></div>
+<div class="layer" style="top:1170px"><img src="../docs/site/pano.png"></div>
+
+<div id="callouts"></div>
+
+<div class="dim" style="left:1255px; top:200px">çentik = 185 pt</div>
+<div class="dim" style="left:820px; top:1352px">panel = 620 × 252 pt</div>
+
+<div class="block">
+  <table>
+    <tr><td colspan="4" class="name">ÇENTİK — MacBook çentiği için Türkçe panel</td></tr>
+    <tr><td class="k">ÇİZİM</td><td class="v">v0.8.0</td><td class="k">LİSANS</td><td class="v">MIT · açık kaynak</td></tr>
+    <tr><td class="k">TASARIM</td><td class="v">@mahmutceelikk</td><td class="k">FİYAT</td><td class="v">₺0</td></tr>
+    <tr><td class="k">KAYNAK</td><td class="v" colspan="3">github.com/mahmutceelik/centik</td></tr>
+  </table>
+</div>
+
+<script>
+// [numara, başlık, açıklama (HTML), taraf, kutu üst y, okun gideceği nokta]
+const C = [
+  [1, "KAPALI HAL", "Donanım çentiğiyle kaynaşan siyah.<br>Çalarken <b>5 çubuklu dalga</b>, rengi kapaktan.<br>Vakte <b>15 dk</b> kala hatırlatma · canlı skor.", "L", 250, [870, 356]],
+  [2, "MÜZİK & VİDEO", "Spotify · Apple Müzik · Chrome · Safari · YouTube.<br>macOS \"Şimdi Çalıyor\" köprüsü.<br>Oynat / duraklat · ileri · geri.", "L", 420, [800, 470]],
+  [3, "VAKİT", "<b>81 il</b> · Diyanet yöntemi.<br>İmsak'tan Yatsı'ya geri sayım.<br>Günlük önbellek: internetsiz de çalışır.", "L", 590, [800, 610]],
+  [4, "PİYASA LİSTEM", "<b>10</b> döviz · <b>5</b> altın · <b>9</b> kripto<br>+ BIST ve ABD hisseleri.<br>5 dakikada bir yenilenir.", "L", 760, [800, 750]],
+  [5, "MAÇLAR", "<b>33 takım</b> · lig, kupa, Avrupa.<br>Son 3 + sıradaki 3 maç.<br>Maç günü dakikada bir yenilenir.", "L", 930, [800, 890]],
+  [6, "PANO", "Son <b>30</b> yazı, tek tıkla geri.<br>Diske yazılmaz.<br>Parola yöneticisi kopyaları alınmaz.", "L", 1100, [800, 1170]],
+  [7, "AÇILMA", "Fare çentiğe gelince <b>0,38 sn</b> yay animasyonu.<br>Fare konumu saniyede <b>20</b> kez okunur.<br>Erişilebilirlik izni gerekmez.", "R", 250, [1080, 284]],
+  [8, "GÜNÜN SÖZÜ", "<b>365</b> söz · bir yıl boyunca tekrar yok.<br>Kaynağı doğrulanmış sözler.<br>Tek tıkla paylaşım görseli.", "R", 420, [1175, 520]],
+  [9, "TAKVİM & ANIMSATICI", "Apple + Google Takvim.<br>İzin yalnızca \"İzin Ver\"e basınca.<br>Yapılacakları tek tıkla tamamla.", "R", 590, [1200, 1030]],
+  [10, "TAMAMEN TÜRKÇE", "Arayüzün tamamı, ekler bile:<br>Akşam'<b>a</b> · Öğle'<b>ye</b> · Yatsı'<b>ya</b>.<br>Saatler, tarihler, para birimi tr_TR.", "R", 760, [1200, 620]],
+  [11, "GİZLİLİK", "<b>0</b> reklam · <b>0</b> analiz · <b>0</b> hesap.<br>Takvim, anımsatıcı, pano Mac'ten çıkmaz.<br>Kod herkese açık.", "R", 930, [1200, 1180]],
+  [12, "YAPI", "Swift + SwiftUI · Xcode'suz derlenir.<br>Intel + Apple Silicon · <b>2,2 MB</b>.<br>Girişte kendiliğinden başlar.", "R", 1100, [1200, 900]],
+];
+
+const box = document.getElementById("callouts");
+const svg = document.getElementById("svg");
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; }
+
+for (const [n, h, d, side, top, [tx, ty]] of C) {
+  const c = document.createElement("div");
+  c.className = "callout" + (side === "R" ? " right" : "");
+  c.innerHTML = `<span class="n">${n}</span><span class="h">${h}</span><div class="d">${d}</div>`;
+  const left = side === "L" ? 70 : 1470;
+  c.style.left = left + "px"; c.style.top = top + "px";
+  box.appendChild(c);
+  // kılavuz çizgisi: başlığın yanından katmana, kırık çizgi
+  const sy = top + 16;
+  const hw = c.querySelector(".h").getBoundingClientRect().width;
+  const sx = side === "L" ? left + 42 + hw + 14 : left - 14;
+  const kx = side === "L" ? 560 : 1440;
+  el("polyline", { points: `${sx},${sy} ${kx},${sy} ${tx},${ty}`, fill: "none", stroke: "#e8f1ff", "stroke-width": 1.6, "stroke-dasharray": "6 5", opacity: .85 });
+  el("circle", { cx: tx, cy: ty, r: 6, fill: "#ff8fa3", stroke: "#0b2545", "stroke-width": 2 });
+  el("circle", { cx: sx, cy: sy, r: 3, fill: "#e8f1ff" });
+}
+
+// ölçü çizgileri
+function dimLine(x1, y1, x2, y2) {
+  el("line", { x1, y1, x2, y2, stroke: "#8fd3ff", "stroke-width": 1.4 });
+  for (const [x, y] of [[x1, y1], [x2, y2]]) el("line", { x1: x - 6, y1: y - 6, x2: x + 6, y2: y + 6, stroke: "#8fd3ff", "stroke-width": 1.4 });
+}
+dimLine(1150, 228, 1250, 228);
+dimLine(700, 1340, 1000, 1340);
+// katmanları birleştiren dikey eksen
+el("line", { x1: 1000, y1: 250, x2: 1000, y2: 1270, stroke: "#8fd3ff", "stroke-width": 1, "stroke-dasharray": "2 8", opacity: .7 });
+</script>
+</body>
+</html>

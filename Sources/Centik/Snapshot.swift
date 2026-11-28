@@ -27,23 +27,7 @@ enum Snapshot {
             NSGradient(colors: [.systemTeal, .systemBlue, .black])?.draw(in: r, angle: -45); return true
         }
         state.music.setArtwork(art)
-        let cal = Calendar.current
-        func at(_ day: Int, _ h: Int, _ m: Int = 0) -> Date {
-            cal.date(bySettingHour: h, minute: m, second: 0, of: cal.date(byAdding: .day, value: day, to: Date())!)!
-        }
-        state.agenda.setDemo(events: [
-            .init(id: "1", title: "Tasarım toplantısı", start: Date().addingTimeInterval(-600), end: Date().addingTimeInterval(1800), allDay: false, color: .blue, calendar: "İş (Google)"),
-            .init(id: "2", title: "Spor salonu", start: Date().addingTimeInterval(7200), end: Date().addingTimeInterval(10800), allDay: false, color: .green, calendar: "Kişisel"),
-            .init(id: "3", title: "Annemin doğum günü 🎂", start: at(1, 0), end: at(2, 0), allDay: true, color: .pink, calendar: "Aile"),
-            .init(id: "4", title: "Sunum provası", start: at(1, 10, 30), end: at(1, 11, 30), allDay: false, color: .blue, calendar: "İş (Google)"),
-        ], reminders: [
-            .init(id: "a", title: "Faturayı öde", due: Date().addingTimeInterval(-86400), color: .red, list: "Ev"),
-            .init(id: "b", title: "Çentik demo videosunu çek", due: Date().addingTimeInterval(3600), color: .orange, list: "Proje"),
-            .init(id: "c", title: "Market alışverişi", due: at(1, 18), color: .green, list: "Ev"),
-            .init(id: "d", title: "README'yi güncelle", due: nil, color: .orange, list: "Proje"),
-            .init(id: "e", title: "Kitap: 30 sayfa", due: nil, color: .purple, list: "Kişisel"),
-            .init(id: "f", title: "Twitter'da paylaş 🚀", due: nil, color: .orange, list: "Proje"),
-        ])
+        DemoData.apply(to: state)
         state.shelf.items = [URL(fileURLWithPath: "/System/Applications/Notes.app"),
                              URL(fileURLWithPath: "/etc/hosts")]
         // Kapalı hal + canlı etkinlik

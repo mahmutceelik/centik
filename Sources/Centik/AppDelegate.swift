@@ -16,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusMenu: StatusMenu?
     /// `--acik` ile açılırsa panel sürekli açık kalır (demo/ekran görüntüsü için)
     private let pinnedOpen = CommandLine.arguments.contains("--acik")
+    private let demoMode = CommandLine.arguments.contains("--demo")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if CommandLine.arguments.contains("--snapshot") {
@@ -23,6 +24,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         createPanel()
+        if demoMode {
+            Demo.run(state: state, screen: targetScreen) { [weak self] open in self?.setOpen(open) }
+            return
+        }
         statusMenu = StatusMenu()
         OnboardingWindow.showIfNeeded()
         NotificationCenter.default.addObserver(
@@ -86,6 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func tick() {
+        if demoMode { return }
         if pinnedOpen { if !state.isOpen { setOpen(true) }; return }
         let mouse = NSEvent.mouseLocation
         let screen = targetScreen

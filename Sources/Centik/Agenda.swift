@@ -51,7 +51,10 @@ final class AgendaStore: ObservableObject {
         }
     }
 
+    private var demoLocked = false
+
     func refreshStatus() {
+        guard !demoLocked else { return }
         calendarAccess = Self.access(EKEventStore.authorizationStatus(for: .event))
         reminderAccess = Self.access(EKEventStore.authorizationStatus(for: .reminder))
     }
@@ -71,6 +74,7 @@ final class AgendaStore: ObservableObject {
     }
 
     func reload() {
+        guard !demoLocked else { return }
         if calendarAccess == .granted { loadEvents() }
         if reminderAccess == .granted { loadReminders() }
     }
@@ -116,6 +120,13 @@ final class AgendaStore: ObservableObject {
 
     func complete(_ r: Reminder) {
         withAnimation(.easeOut(duration: 0.2)) { _ = completing.insert(r.id) }
+        if demoLocked {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                withAnimation { self?.reminders.removeAll { $0.id == r.id } }
+                self?.completing.remove(r.id)
+            }
+            return
+        }
         guard let item = store.calendarItem(withIdentifier: r.id) as? EKReminder else { return }
         item.isCompleted = true
         try? store.save(item, commit: true)
@@ -131,6 +142,7 @@ final class AgendaStore: ObservableObject {
 
     /// Ekran görüntüsü modu için
     func setDemo(events: [Event], reminders: [Reminder]) {
+        demoLocked = true
         calendarAccess = .granted; reminderAccess = .granted; hasGoogleAccount = true
         self.events = events; self.reminders = reminders
     }

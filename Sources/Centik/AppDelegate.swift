@@ -150,6 +150,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             state.agenda.refreshStatus(); state.agenda.reload(); state.agenda.refreshGoogleIfNeeded()
             if state.prefs.isEnabled(.futbol) { state.matches.refreshIfNeeded() }
             if state.prefs.isEnabled(.hava) { state.weather.refreshIfNeeded() }
+            if state.prefs.isEnabled(.ai) && AgentSetup.claudeInstalled { state.agents.usage.refreshIfNeeded() }
             if state.prefs.isEnabled(.yol) { state.places.refreshIfNeeded() }
         }
     }

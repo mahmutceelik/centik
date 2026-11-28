@@ -34,9 +34,13 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 |---|---|
 | ![](docs/hava.png) | ![](docs/yol.png) |
 
-| Yapay Zekâ | Odak |
+| Yapay Zekâ | Claude Code kullanımı |
 |---|---|
-| ![](docs/ai.png) | ![](docs/odak.png) |
+| ![](docs/ai.png) | ![](docs/ai-kullanim.png) |
+
+| Odak | |
+|---|---|
+| ![](docs/odak.png) | |
 
 | Günün sözü paylaşım görseli |
 |---|
@@ -46,9 +50,9 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 |---|---|
 | ![](docs/hosgeldin.png) | ![](docs/ayarlar.png) |
 
-## Özellikler (v0.10)
+## Özellikler (v0.11)
 - **Müzik / video:** Spotify, Apple Müzik, Chrome, Safari, YouTube… sistemde ne çalıyorsa; oynat/duraklat, ileri, geri
-- **Yapay Zekâ:** Claude Code ve Codex ne yapıyor? Çentikte canlı: "Düzenliyor: dosya.swift", "Komut: npm test", **"Onay bekliyor"**, **"Bitti ✓"** (sesli). Ayarlar'dan tek tıkla bağlan; hook'lar durumu yalnızca bu Mac'e bildirir
+- **Yapay Zekâ:** Claude Code ve Codex ne yapıyor? Çentikte canlı: "Düzenliyor: dosya.swift", "Komut: npm test", **"Onay bekliyor"**, **"Bitti ✓"** (sesli). Ayarlar'dan tek tıkla bağlan; hook'lar durumu yalnızca bu Mac'e bildirir. **Kullanım**: 5 saatlik pencere (sıfırlanma saatiyle), bugün ve son 7 gün token kullanımı — Claude Code'un yerel kayıtlarından
 - **Odak:** Pomodoro zamanlayıcısı (15/25/50 dk + mola); kapalı çentikte ilerleme halkası ve kalan süre, bitince ses
 - **Ses:** Müzik sekmesinde ses ayarı ve sessize alma; ses değişince çentikte kısa gösterge
 - **Canlı etkinlik:** Çalarken kapalı çentikte mini kapak ve rengini kapaktan alan Apple tarzı ses dalgası
@@ -120,6 +124,7 @@ Simgeyi yeniden çizmek için: `swiftc Tools/MakeIcon.swift -o mkicon && ./mkico
 | `GoogleCalendar.swift` | Doğrudan Google Takvim (OAuth, Anahtar Zinciri) |
 | `Weather.swift` | Hava durumu, şemsiye kararı (Open-Meteo) |
 | `Places.swift` | Konum, kayıtlı yerler, araçla süre (CoreLocation + MapKit) |
+| `ClaudeUsage.swift` | Claude Code kullanımı (yerel oturum kayıtlarından) |
 | `Agents.swift` | Claude Code/Codex durumu: yerel olay alıcısı (127.0.0.1), hook kurulumu |
 | `Focus.swift` | Pomodoro odak zamanlayıcısı |
 | `Volume.swift` | Sistem ses seviyesi (CoreAudio) |

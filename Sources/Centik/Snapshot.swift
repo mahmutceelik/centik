@@ -76,6 +76,25 @@ enum Snapshot {
             state.tab = tab
             render(state, to: dir.appendingPathComponent("\(tab).png"), height: state.openSize.height + 20)
         }
+        // Claude Code kullanımı: gerçek veri yalnızca CENTIK_REAL_USAGE ile (yerel kontrol), yoksa örnek
+        if ProcessInfo.processInfo.environment["CENTIK_REAL_USAGE"] != nil {
+            await state.agents.usage.scanNow()
+        } else {
+            let cal = Calendar.current, today = cal.startOfDay(for: Date())
+            var demo = ClaudeUsageStore.Snapshot()
+            demo.windowStart = cal.dateInterval(of: .hour, for: Date().addingTimeInterval(-2 * 3600 - 600))?.start
+            demo.window = .init(input: 1_200, output: 84_000, cacheWrite: 410_000, cacheRead: 3_900_000, messages: 212)
+            demo.today = .init(input: 2_000, output: 131_000, cacheWrite: 690_000, cacheRead: 6_800_000, messages: 348)
+            demo.todaySessions = 3
+            demo.days = (0..<7).map { i in (cal.date(byAdding: .day, value: i - 6, to: today)!, [3_100_000, 5_400_000, 1_200_000, 0, 6_900_000, 4_300_000, 7_600_000][i]) }
+            demo.topProject = "centik"; demo.topProjectShare = 78; demo.model = "claude-opus-5-5"
+            state.agents.usage.setDemo(demo)
+        }
+        state.agents.showUsage = true
+        state.tab = .ai
+        render(state, to: dir.appendingPathComponent("ai-kullanim.png"), height: state.openSize.height + 20)
+        state.agents.showUsage = false
+
         // Renkli arka plan örneği
         prefs.backgroundHex = "0B1A33"
         state.tab = .muzik

@@ -23,6 +23,9 @@ final class AgentStore: ObservableObject {
     }
 
     @Published private(set) var sessions: [Session] = []
+    /// Sekmede kullanım mı canlı durum mu gösterilsin
+    @Published var showUsage = false
+    let usage = ClaudeUsageStore()
     @Published private(set) var listening = false
     @Published private(set) var lastError: String?
 
@@ -117,6 +120,7 @@ final class AgentStore: ObservableObject {
 
         switch event {
         case "UserPromptSubmit":
+            showUsage = false
             s.state = .working; s.detail = "Düşünüyor…"; s.steps = []
             add(&s, "Yeni görev", "text.bubble")
         case "PreToolUse":
@@ -133,6 +137,7 @@ final class AgentStore: ObservableObject {
             s.state = .done; s.detail = "Bitti"
             add(&s, "Tamamlandı", "checkmark.circle.fill")
             chime("Glass")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.usage.refresh() }
         case "SessionEnd":
             sessions.removeAll { $0.id == sid }; return
         default:
@@ -304,10 +309,23 @@ let claudeColor = Color(red: 0.85, green: 0.47, blue: 0.34)
 
 struct AgentsWidget: View {
     @ObservedObject var store: AgentStore
+    @ObservedObject var usage: ClaudeUsageStore
     @ObservedObject var setup = AgentSetupModel.shared
 
+    init(store: AgentStore) { self.store = store; self.usage = store.usage }
+
     var body: some View {
-        if let s = store.current {
+        if setup.claude && (store.showUsage || store.current == nil) {
+            VStack(alignment: .leading, spacing: 6) {
+                ClaudeUsageView(usage: usage)
+                if store.current != nil {
+                    Button { store.showUsage = false } label: {
+                        Label("Canlı duruma dön", systemImage: "sparkles").font(.system(size: 10, weight: .medium))
+                    }.buttonStyle(.plain).foregroundStyle(claudeColor)
+                }
+            }
+            .onAppear { usage.refreshIfNeeded() }
+        } else if let s = store.current {
             sessionView(s)
         } else if !setup.claude && !setup.codex {
             HStack(spacing: 14) {
@@ -361,6 +379,11 @@ struct AgentsWidget: View {
                 }
                 Text("Son hareket: \(s.updated.formatted(.dateTime.hour().minute().second().locale(Locale(identifier: "tr_TR"))))")
                     .font(.system(size: 10)).foregroundStyle(.white.opacity(0.4))
+                if setup.claude {
+                    Button { store.showUsage = true; usage.refreshIfNeeded() } label: {
+                        Label("Kullanım", systemImage: "chart.bar.fill").font(.system(size: 10, weight: .medium))
+                    }.buttonStyle(.plain).foregroundStyle(claudeColor)
+                }
             }
             .frame(width: 230, alignment: .leading)
             VStack(alignment: .leading, spacing: 4) {

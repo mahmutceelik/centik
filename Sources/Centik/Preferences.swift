@@ -37,7 +37,7 @@ final class Preferences: ObservableObject {
         if let e = d.stringArray(forKey: "prefs.enabled") {
             enabled = Set(e.compactMap(NotchTab.init(rawValue:)))
         } else {
-            enabled = [.muzik, .raf, .hava, .kur, .takvim]
+            enabled = [.muzik, .odak, .raf, .hava, .kur, .takvim]
         }
         backgroundHex = d.string(forKey: "prefs.bg") ?? "000000"
         onboarded = d.bool(forKey: "prefs.onboarded")
@@ -49,6 +49,10 @@ final class Preferences: ObservableObject {
         if !d.bool(forKey: "prefs.migrated.hava") {
             enabled.insert(.hava)
             d.set(true, forKey: "prefs.migrated.hava")
+        }
+        if !d.bool(forKey: "prefs.migrated.v010") {
+            enabled.formUnion([.ai, .odak])
+            d.set(true, forKey: "prefs.migrated.v010")
         }
         if !d.bool(forKey: "prefs.migrated.yol") {
             enabled.insert(.yol)
@@ -217,6 +221,8 @@ struct SettingsView: View {
                     Button("Düzenle") { PlacesWindow.show() }
                 }
             }
+
+            AgentSettings()
 
             GoogleCalendarSettings(google: .shared)
 

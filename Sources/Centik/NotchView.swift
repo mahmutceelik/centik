@@ -41,21 +41,9 @@ struct NotchView: View {
                     .fill(open ? state.prefs.background : Color.black) // kapalıyken donanım çentiğiyle kaynaşsın
                     .shadow(color: .black.opacity(open ? 0.45 : 0), radius: 12, y: 4)
 
-                if !open, let alert = state.activePrayerAlert {
-                    PrayerActivityView(alert: alert, height: state.notchSize.height)
+                if !open, let c = state.closedActivity {
+                    closedView(c)
                         .padding(.horizontal, topR + 10)
-                        .transition(.opacity)
-                } else if !open, let m = state.liveMatch {
-                    LiveMatchView(match: m, height: state.notchSize.height)
-                        .padding(.horizontal, topR + 10)
-                        .transition(.opacity)
-                } else if !open, let r = state.activeRainAlert {
-                    RainAlertView(alert: r, height: state.notchSize.height)
-                        .padding(.horizontal, topR + 10)
-                        .transition(.opacity)
-                } else if !open, state.musicActivity {
-                    LiveActivityView(music: state.music, height: state.notchSize.height, animated: !state.snapshotMode)
-                        .padding(.horizontal, topR + 8)
                         .transition(.opacity)
                 }
 
@@ -84,6 +72,19 @@ struct NotchView: View {
         .environment(\.colorScheme, .dark)
     }
 
+    @ViewBuilder private func closedView(_ c: NotchState.Closed) -> some View {
+        let h = state.notchSize.height
+        switch c {
+        case .volume: VolumeFlashView(volume: state.volume, height: h)
+        case .agentAttention(let s), .agentWorking(let s): AgentActivityView(session: s, height: h, animated: !state.snapshotMode)
+        case .prayer(let p): PrayerActivityView(alert: p, height: h)
+        case .match(let m): LiveMatchView(match: m, height: h)
+        case .focus: FocusActivityView(focus: state.focus, height: h)
+        case .rain(let r): RainAlertView(alert: r, height: h)
+        case .music: LiveActivityView(music: state.music, height: h, animated: !state.snapshotMode)
+        }
+    }
+
     private var dropBinding: Binding<Bool> {
         Binding(get: { state.dropTargeted }, set: { state.dropTargeted = $0 })
     }
@@ -93,7 +94,13 @@ struct NotchView: View {
             header
             Group {
                 switch state.tab {
-                case .muzik: MusicWidget(music: state.music)
+                case .muzik:
+                    VStack(spacing: 8) {
+                        MusicWidget(music: state.music)
+                        VolumeSlider(volume: state.volume, nativeControls: !state.snapshotMode)
+                    }
+                case .ai: AgentsWidget(store: state.agents)
+                case .odak: FocusWidget(focus: state.focus)
                 case .raf: ShelfWidget(shelf: state.shelf, scrolls: !state.snapshotMode)
                 case .vakit: PrayerWidget(prayer: state.prayer, nativeControls: !state.snapshotMode)
                 case .hava: WeatherWidget(weather: state.weather, nativeControls: !state.snapshotMode)
@@ -136,7 +143,7 @@ struct NotchView: View {
                 .help(tab.title)
             }
             Spacer()
-            Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "tr_TR")))
+            Text(Date.now, format: .dateTime.day().month(.abbreviated).weekday(.abbreviated).locale(Locale(identifier: "tr_TR")))
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(.white.opacity(0.5))
                 .padding(.trailing, 4)

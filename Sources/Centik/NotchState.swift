@@ -2,12 +2,14 @@ import SwiftUI
 import Combine
 
 enum NotchTab: String, CaseIterable, Identifiable, Codable {
-    case muzik, raf, vakit, hava, yol, kur, takvim, animsatici, futbol, pano
+    case muzik, ai, odak, raf, vakit, hava, yol, kur, takvim, animsatici, futbol, pano
 
     var id: String { rawValue }
     var title: String {
         switch self {
         case .muzik: return "Müzik"
+        case .ai: return "Yapay Zekâ"
+        case .odak: return "Odak"
         case .raf: return "Raf"
         case .vakit: return "Vakit"
         case .hava: return "Hava"
@@ -22,6 +24,8 @@ enum NotchTab: String, CaseIterable, Identifiable, Codable {
     var icon: String {
         switch self {
         case .muzik: return "music.note"
+        case .ai: return "sparkles"
+        case .odak: return "timer"
         case .raf: return "tray.full"
         case .vakit: return "moon.stars"
         case .hava: return "cloud.sun"
@@ -36,6 +40,8 @@ enum NotchTab: String, CaseIterable, Identifiable, Codable {
     var blurb: String {
         switch self {
         case .muzik: return "Spotify, Apple Müzik, Chrome, YouTube…"
+        case .ai: return "Claude Code ve Codex ne yapıyor, bitti mi"
+        case .odak: return "Pomodoro odak zamanlayıcısı"
         case .raf: return "Dosyaları çentiğe bırak, sonra al"
         case .vakit: return "81 il için namaz vakitleri ve hatırlatma"
         case .hava: return "Hava durumu ve şemsiye al/alma önerisi"
@@ -73,6 +79,9 @@ final class NotchState: ObservableObject {
     let clipboard = ClipboardStore()
     let weather = WeatherStore()
     let places = PlacesStore()
+    let volume = VolumeStore()
+    let focus = FocusStore()
+    let agents = AgentStore()
 
     /// Kapalıyken müzik çalıyorsa: çentik yanlara genişler (canlı etkinlik)
     @Published var nowPlaying: NowPlaying?
@@ -89,9 +98,35 @@ final class NotchState: ObservableObject {
     var liveActivity: Bool { activePrayerAlert != nil || liveMatch != nil || activeRainAlert != nil || musicActivity }
 
     /// Kapalı haldeki boyut: canlı etkinlik varken iki yana kanat eklenir
+    /// Kapalı çentikte o an ne gösterilecek (öncelik sırasıyla)
+    enum Closed {
+        case volume, agentAttention(AgentStore.Session), prayer(PrayerAlert), match(Match), focus
+        case agentWorking(AgentStore.Session), rain(WeatherStore.RainAlert), music
+    }
+
+    var closedActivity: Closed? {
+        if volume.flash { return .volume }
+        let agent = prefs.isEnabled(.ai) ? agents.activity : nil
+        if let a = agent, a.state != .working { return .agentAttention(a) }
+        if let p = activePrayerAlert { return .prayer(p) }
+        if let m = liveMatch { return .match(m) }
+        if let a = agent { return .agentWorking(a) }
+        if focus.phase != .idle || focus.banner != nil { return .focus }
+        if let r = activeRainAlert { return .rain(r) }
+        if musicActivity { return .music }
+        return nil
+    }
+
     var closedSize: CGSize {
-        guard liveActivity else { return notchSize }
-        let wing = notchSize.height + (activePrayerAlert == nil && liveMatch != nil ? 28 : 14)
+        guard let c = closedActivity else { return notchSize }
+        let extra: CGFloat = switch c {
+        case .agentAttention, .agentWorking: 46
+        case .match: 28
+        case .focus: 24
+        case .volume: 22
+        default: 14
+        }
+        let wing = notchSize.height + extra
         return CGSize(width: notchSize.width + wing * 2, height: notchSize.height)
     }
 
@@ -101,6 +136,7 @@ final class NotchState: ObservableObject {
     private var prefsBag: AnyCancellable?
     private var matchBag: AnyCancellable?
     private var rainBag: AnyCancellable?
+    private var extraBags: [AnyCancellable] = []
 
     /// Pano yalnızca bölüm açıkken izlenir
     func updateClipboardWatching() {
@@ -123,6 +159,11 @@ final class NotchState: ObservableObject {
             DispatchQueue.main.async { withAnimation(.spring(response: 0.42, dampingFraction: 0.8)) { self?.objectWillChange.send() } }
         }
         updateClipboardWatching()
+        for o in [volume.objectWillChange, focus.objectWillChange, agents.objectWillChange] {
+            extraBags.append(o.sink { [weak self] in
+                DispatchQueue.main.async { withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { self?.objectWillChange.send() } }
+            })
+        }
         rainBag = weather.$rainAlert.removeDuplicates().sink { [weak self] a in
             withAnimation(.spring(response: 0.42, dampingFraction: 0.8)) { self?.rainAlert = a }
         }

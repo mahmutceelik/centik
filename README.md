@@ -34,6 +34,10 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 |---|---|
 | ![](docs/hava.png) | ![](docs/yol.png) |
 
+| Yapay Zekâ | Odak |
+|---|---|
+| ![](docs/ai.png) | ![](docs/odak.png) |
+
 | Günün sözü paylaşım görseli |
 |---|
 | ![](docs/soz-paylasim.png) |
@@ -42,8 +46,11 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 |---|---|
 | ![](docs/hosgeldin.png) | ![](docs/ayarlar.png) |
 
-## Özellikler (v0.9)
+## Özellikler (v0.10)
 - **Müzik / video:** Spotify, Apple Müzik, Chrome, Safari, YouTube… sistemde ne çalıyorsa; oynat/duraklat, ileri, geri
+- **Yapay Zekâ:** Claude Code ve Codex ne yapıyor? Çentikte canlı: "Düzenliyor: dosya.swift", "Komut: npm test", **"Onay bekliyor"**, **"Bitti ✓"** (sesli). Ayarlar'dan tek tıkla bağlan; hook'lar durumu yalnızca bu Mac'e bildirir
+- **Odak:** Pomodoro zamanlayıcısı (15/25/50 dk + mola); kapalı çentikte ilerleme halkası ve kalan süre, bitince ses
+- **Ses:** Müzik sekmesinde ses ayarı ve sessize alma; ses değişince çentikte kısa gösterge
 - **Canlı etkinlik:** Çalarken kapalı çentikte mini kapak ve rengini kapaktan alan Apple tarzı ses dalgası
 - **Maçlar:** Takımını seç (Süper Lig + Avrupa), son ve sıradaki maçlar, maç sırasında çentikte canlı skor. Takım tutmuyorsan bölüm görünmez
 - **Raf:** Dosyaları çentiğe sürükle-bırak, sonra istediğin yere sürükleyip çıkar
@@ -88,6 +95,8 @@ Simgeyi yeniden çizmek için: `swiftc Tools/MakeIcon.swift -o mkicon && ./mkico
 - [x] **v0.7** Uygulama simgesi, evrensel (Intel + Apple Silicon) .dmg
 - [x] **v0.8** Maçlar ve canlı skor, pano geçmişi, kişisel piyasa listesi, doğrudan Google Takvim (deneysel), tanıtım sitesi
 - [x] **v0.9** Hava durumu + şemsiye önerisi, konum ve eve kaç dakika
+- [x] **v0.10** Claude Code/Codex durumu, Pomodoro odak, ses göstergesi
+- [ ] Ajan izin isteğine çentikten İzin Ver / Reddet
 - [ ] **v1.0** Apple Developer imzası + notarization (uyarısız kurulum). Betik hazır: `release.sh`
 - [ ] Canlı maç bildirimi (gol olunca çentikte kısa animasyon)
 - [ ] Homebrew ile kurulum (`brew install --cask centik`)
@@ -111,6 +120,9 @@ Simgeyi yeniden çizmek için: `swiftc Tools/MakeIcon.swift -o mkicon && ./mkico
 | `GoogleCalendar.swift` | Doğrudan Google Takvim (OAuth, Anahtar Zinciri) |
 | `Weather.swift` | Hava durumu, şemsiye kararı (Open-Meteo) |
 | `Places.swift` | Konum, kayıtlı yerler, araçla süre (CoreLocation + MapKit) |
+| `Agents.swift` | Claude Code/Codex durumu: yerel olay alıcısı (127.0.0.1), hook kurulumu |
+| `Focus.swift` | Pomodoro odak zamanlayıcısı |
+| `Volume.swift` | Sistem ses seviyesi (CoreAudio) |
 | `Snapshot.swift` | Ekran görüntüsü modu |
 
 ## Destek ol 💜

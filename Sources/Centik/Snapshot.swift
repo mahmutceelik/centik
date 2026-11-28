@@ -51,6 +51,24 @@ enum Snapshot {
         state.rainAlert = WeatherStore.RainAlert(prob: 70, hour: Date())
         render(state, to: dir.appendingPathComponent("kapali-yagmur.png"), height: 60)
         state.rainAlert = nil
+        state.focus.setDemo(remaining: 18 * 60 + 42, total: 25 * 60, done: 3)
+        state.volume.setDemo(level: 0.62)
+        let t0 = Date()
+        state.agents.setDemo([AgentStore.Session(id: "demo", agent: "Claude Code", project: "centik", state: .working,
+            detail: "Düzenliyor: NotchView.swift", updated: t0, steps: [
+                .init(date: t0.addingTimeInterval(-95), text: "Yeni görev", icon: "text.bubble"),
+                .init(date: t0.addingTimeInterval(-80), text: "Kodda arıyor", icon: "magnifyingglass"),
+                .init(date: t0.addingTimeInterval(-60), text: "Okuyor: NotchState.swift", icon: "doc.text"),
+                .init(date: t0.addingTimeInterval(-30), text: "Komut: ./build.sh", icon: "terminal"),
+                .init(date: t0, text: "Düzenliyor: NotchView.swift", icon: "pencil")])])
+        // Yeni kapalı durumlar
+        render(state, to: dir.appendingPathComponent("kapali-ses.png"), height: 60)
+        state.volume.setDemo(level: 0.62, flash: false)
+        render(state, to: dir.appendingPathComponent("kapali-ai.png"), height: 60)
+        let savedAgents = state.agents.sessions
+        state.agents.setDemo([])
+        render(state, to: dir.appendingPathComponent("kapali-odak.png"), height: 60)
+        state.agents.setDemo(savedAgents)
         await state.prayer.loadDemo(city: "İstanbul")
         state.isOpen = true
 

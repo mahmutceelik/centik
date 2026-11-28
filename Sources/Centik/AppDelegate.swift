@@ -19,6 +19,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let demoMode = CommandLine.arguments.contains("--demo")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Geliştirici testi: hook kurulumunu verilen kopya dosyada dene
+        if CommandLine.arguments.contains("--test-hooks") {
+            do {
+                try AgentSetup.installClaude(); print("kuruldu:", AgentSetup.claudeInstalled)
+                try AgentSetup.installClaude(); print("ikinci kurulum (tekrar etmemeli) tamam")
+                if CommandLine.arguments.contains("--ve-kaldir") { try AgentSetup.uninstallClaude(); print("kaldırıldı:", !AgentSetup.claudeInstalled) }
+            } catch { print("hata:", error) }
+            exit(0)
+        }
         if CommandLine.arguments.contains("--snapshot") {
             Task { _ = await Snapshot.runIfRequested(); NSApp.terminate(nil) }
             return
@@ -29,6 +38,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Demo.run(state: state, screen: targetScreen) { [weak self] open in self?.setOpen(open) }
             return
         }
+        state.volume.start()
+        state.agents.start()
         statusMenu = StatusMenu()
         OnboardingWindow.showIfNeeded()
         TeamPickerWindow.showIfNeeded()

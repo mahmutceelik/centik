@@ -8,7 +8,7 @@
     <key>CFBundleDisplayName</key><string>Çentik</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.8.0</string>
+    <key>CFBundleShortVersionString</key><string>0.9.0</string>
     <key>CFBundleVersion</key><string>1</string>
     <key>CFBundleDevelopmentRegion</key><string>tr</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
@@ -24,5 +24,9 @@
     <string>Çentik, yapılacaklarını çentikte göstermek ve tamamlananları işaretlemek için Anımsatıcılar'a erişir.</string>
     <key>NSRemindersUsageDescription</key>
     <string>Çentik, yapılacaklarını çentikte göstermek için Anımsatıcılar'a erişir.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Çentik, nerede olduğunu ve kayıtlı yerlerine (Ev, İş…) araçla kaç dakika olduğunu göstermek için konumunu kullanır. Konumun yalnızca Apple Haritalar'a gönderilir.</string>
+    <key>NSLocationUsageDescription</key>
+    <string>Çentik, kayıtlı yerlerine araçla kaç dakika olduğunu göstermek için konumunu kullanır.</string>
 </dict>
 </plist>

@@ -37,7 +37,7 @@ final class Preferences: ObservableObject {
         if let e = d.stringArray(forKey: "prefs.enabled") {
             enabled = Set(e.compactMap(NotchTab.init(rawValue:)))
         } else {
-            enabled = [.muzik, .raf, .kur, .takvim]
+            enabled = [.muzik, .raf, .hava, .kur, .takvim]
         }
         backgroundHex = d.string(forKey: "prefs.bg") ?? "000000"
         onboarded = d.bool(forKey: "prefs.onboarded")
@@ -45,6 +45,15 @@ final class Preferences: ObservableObject {
         favoriteTeam = d.data(forKey: "prefs.team").flatMap { try? JSONDecoder().decode(Team.self, from: $0) }
         teamAsked = d.bool(forKey: "prefs.teamAsked")
         marketItems = d.stringArray(forKey: "prefs.market") ?? Catalog.defaults
+        // v0.9: mevcut kullanıcılar için Hava bölümünü bir kez aç
+        if !d.bool(forKey: "prefs.migrated.hava") {
+            enabled.insert(.hava)
+            d.set(true, forKey: "prefs.migrated.hava")
+        }
+        if !d.bool(forKey: "prefs.migrated.yol") {
+            enabled.insert(.yol)
+            d.set(true, forKey: "prefs.migrated.yol")
+        }
     }
 
     var visibleTabs: [NotchTab] { tabOrder.filter(enabled.contains) }
@@ -197,6 +206,15 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary).lineLimit(2)
                     Spacer()
                     Button("Düzenle") { MarketPickerWindow.show() }
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Yerlerim").font(.headline)
+                HStack {
+                    Text("Ev, İş gibi yerlerine araçla kaç dakika olduğunu gösterir.").foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Düzenle") { PlacesWindow.show() }
                 }
             }
 
@@ -376,6 +394,18 @@ enum TeamPickerWindow {
     }
 
     static func close() { window?.close(); window = nil }
+}
+
+@MainActor
+enum PlacesWindow {
+    private static var window: NSWindow?
+    /// NotchState içindeki mağazaya erişim için AppDelegate tarafından atanır
+    static var store: PlacesStore?
+    static func show() {
+        guard let store else { return }
+        if window == nil { window = makeWindow(title: "Yerlerim", view: PlacesEditor(store: store)) }
+        present(window!)
+    }
 }
 
 @MainActor

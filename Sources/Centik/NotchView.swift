@@ -49,6 +49,10 @@ struct NotchView: View {
                     LiveMatchView(match: m, height: state.notchSize.height)
                         .padding(.horizontal, topR + 10)
                         .transition(.opacity)
+                } else if !open, let r = state.activeRainAlert {
+                    RainAlertView(alert: r, height: state.notchSize.height)
+                        .padding(.horizontal, topR + 10)
+                        .transition(.opacity)
                 } else if !open, state.musicActivity {
                     LiveActivityView(music: state.music, height: state.notchSize.height, animated: !state.snapshotMode)
                         .padding(.horizontal, topR + 8)
@@ -92,6 +96,8 @@ struct NotchView: View {
                 case .muzik: MusicWidget(music: state.music)
                 case .raf: ShelfWidget(shelf: state.shelf, scrolls: !state.snapshotMode)
                 case .vakit: PrayerWidget(prayer: state.prayer, nativeControls: !state.snapshotMode)
+                case .hava: WeatherWidget(weather: state.weather, nativeControls: !state.snapshotMode)
+                case .yol: PlacesWidget(store: state.places)
                 case .kur: MarketWidget(market: state.market, scrolls: !state.snapshotMode)
                 case .takvim: CalendarWidget(agenda: state.agenda, scrolls: !state.snapshotMode)
                 case .animsatici: RemindersWidget(agenda: state.agenda, scrolls: !state.snapshotMode)

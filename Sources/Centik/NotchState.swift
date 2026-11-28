@@ -2,7 +2,7 @@ import SwiftUI
 import Combine
 
 enum NotchTab: String, CaseIterable, Identifiable, Codable {
-    case muzik, raf, vakit, kur, takvim, animsatici, futbol, pano
+    case muzik, raf, vakit, hava, yol, kur, takvim, animsatici, futbol, pano
 
     var id: String { rawValue }
     var title: String {
@@ -10,6 +10,8 @@ enum NotchTab: String, CaseIterable, Identifiable, Codable {
         case .muzik: return "Müzik"
         case .raf: return "Raf"
         case .vakit: return "Vakit"
+        case .hava: return "Hava"
+        case .yol: return "Yol"
         case .kur: return "Piyasa"
         case .takvim: return "Takvim"
         case .animsatici: return "Anımsatıcı"
@@ -22,6 +24,8 @@ enum NotchTab: String, CaseIterable, Identifiable, Codable {
         case .muzik: return "music.note"
         case .raf: return "tray.full"
         case .vakit: return "moon.stars"
+        case .hava: return "cloud.sun"
+        case .yol: return "car"
         case .kur: return "chart.line.uptrend.xyaxis"
         case .takvim: return "calendar"
         case .animsatici: return "checklist"
@@ -34,6 +38,8 @@ enum NotchTab: String, CaseIterable, Identifiable, Codable {
         case .muzik: return "Spotify, Apple Müzik, Chrome, YouTube…"
         case .raf: return "Dosyaları çentiğe bırak, sonra al"
         case .vakit: return "81 il için namaz vakitleri ve hatırlatma"
+        case .hava: return "Hava durumu ve şemsiye al/alma önerisi"
+        case .yol: return "Neredesin, eve kaç dakika (trafikle)"
         case .kur: return "Döviz, altın, Bitcoin ve Ethereum"
         case .takvim: return "Apple ve Google Takvim etkinliklerin"
         case .animsatici: return "Apple Anımsatıcılar'daki yapılacakların"
@@ -65,6 +71,8 @@ final class NotchState: ObservableObject {
     let quotes = QuoteStore()
     let matches = MatchStore()
     let clipboard = ClipboardStore()
+    let weather = WeatherStore()
+    let places = PlacesStore()
 
     /// Kapalıyken müzik çalıyorsa: çentik yanlara genişler (canlı etkinlik)
     @Published var nowPlaying: NowPlaying?
@@ -75,7 +83,10 @@ final class NotchState: ObservableObject {
     var musicActivity: Bool { prefs.isEnabled(.muzik) && nowPlaying?.isPlaying == true }
     /// Takımın şu an oynuyorsa canlı skor
     var liveMatch: Match? { prefs.isEnabled(.futbol) ? matches.live : nil }
-    var liveActivity: Bool { activePrayerAlert != nil || liveMatch != nil || musicActivity }
+    /// 2 saat içinde yağmur başlayacaksa
+    @Published var rainAlert: WeatherStore.RainAlert?
+    var activeRainAlert: WeatherStore.RainAlert? { prefs.isEnabled(.hava) ? rainAlert : nil }
+    var liveActivity: Bool { activePrayerAlert != nil || liveMatch != nil || activeRainAlert != nil || musicActivity }
 
     /// Kapalı haldeki boyut: canlı etkinlik varken iki yana kanat eklenir
     var closedSize: CGSize {
@@ -89,6 +100,7 @@ final class NotchState: ObservableObject {
 
     private var prefsBag: AnyCancellable?
     private var matchBag: AnyCancellable?
+    private var rainBag: AnyCancellable?
 
     /// Pano yalnızca bölüm açıkken izlenir
     func updateClipboardWatching() {
@@ -111,6 +123,9 @@ final class NotchState: ObservableObject {
             DispatchQueue.main.async { withAnimation(.spring(response: 0.42, dampingFraction: 0.8)) { self?.objectWillChange.send() } }
         }
         updateClipboardWatching()
+        rainBag = weather.$rainAlert.removeDuplicates().sink { [weak self] a in
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.8)) { self?.rainAlert = a }
+        }
         bag = music.$now.removeDuplicates().sink { [weak self] now in
             guard let self else { return }
             withAnimation(.spring(response: 0.42, dampingFraction: 0.8)) { self.nowPlaying = now }

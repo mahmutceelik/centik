@@ -30,6 +30,10 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 |---|---|
 | ![](docs/futbol.png) | ![](docs/pano.png) |
 
+| Hava | Yol |
+|---|---|
+| ![](docs/hava.png) | ![](docs/yol.png) |
+
 | Günün sözü paylaşım görseli |
 |---|
 | ![](docs/soz-paylasim.png) |
@@ -38,12 +42,14 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 |---|---|
 | ![](docs/hosgeldin.png) | ![](docs/ayarlar.png) |
 
-## Özellikler (v0.8)
+## Özellikler (v0.9)
 - **Müzik / video:** Spotify, Apple Müzik, Chrome, Safari, YouTube… sistemde ne çalıyorsa; oynat/duraklat, ileri, geri
 - **Canlı etkinlik:** Çalarken kapalı çentikte mini kapak ve rengini kapaktan alan Apple tarzı ses dalgası
 - **Maçlar:** Takımını seç (Süper Lig + Avrupa), son ve sıradaki maçlar, maç sırasında çentikte canlı skor. Takım tutmuyorsan bölüm görünmez
 - **Raf:** Dosyaları çentiğe sürükle-bırak, sonra istediğin yere sürükleyip çıkar
 - **Pano:** Son kopyaladığın 30 yazı, tek tıkla tekrar panoya (parola yöneticilerinden kopyalananlar alınmaz, diske yazılmaz)
+- **Hava:** Anlık hava, 8 saatlik tahmin ve **şemsiye al / alma** önerisi; 2 saat içinde yağmur başlayacaksa kapalı çentikte ☂️ uyarısı
+- **Yol:** Konum izni verirsen neredesin ve kayıtlı yerlerine (Ev, İş…) **araçla kaç dakika** (Apple Haritalar, trafik dahil); tıkla, yol tarifi açılsın
 - **Vakit:** 81 il için Diyanet namaz vakitleri; vakte 15 dk kala kapalı çentikte hatırlatma
 - **Piyasa listem:** Döviz, altın, kripto, Borsa İstanbul ve ABD hisselerinden kendi listeni kur
 - **Takvim:** Apple Takvim + Google Takvim (Mac'e eklenmiş hesapla ya da [doğrudan bağlantıyla](docs/google-takvim.md), deneysel)
@@ -81,6 +87,7 @@ Simgeyi yeniden çizmek için: `swiftc Tools/MakeIcon.swift -o mkicon && ./mkico
 ## Yol haritası
 - [x] **v0.7** Uygulama simgesi, evrensel (Intel + Apple Silicon) .dmg
 - [x] **v0.8** Maçlar ve canlı skor, pano geçmişi, kişisel piyasa listesi, doğrudan Google Takvim (deneysel), tanıtım sitesi
+- [x] **v0.9** Hava durumu + şemsiye önerisi, konum ve eve kaç dakika
 - [ ] **v1.0** Apple Developer imzası + notarization (uyarısız kurulum). Betik hazır: `release.sh`
 - [ ] Canlı maç bildirimi (gol olunca çentikte kısa animasyon)
 - [ ] Homebrew ile kurulum (`brew install --cask centik`)
@@ -102,6 +109,8 @@ Simgeyi yeniden çizmek için: `swiftc Tools/MakeIcon.swift -o mkicon && ./mkico
 | `Football.swift` | Takım seçimi, maç programı, canlı skor (ESPN) |
 | `Clipboard.swift` | Pano geçmişi |
 | `GoogleCalendar.swift` | Doğrudan Google Takvim (OAuth, Anahtar Zinciri) |
+| `Weather.swift` | Hava durumu, şemsiye kararı (Open-Meteo) |
+| `Places.swift` | Konum, kayıtlı yerler, araçla süre (CoreLocation + MapKit) |
 | `Snapshot.swift` | Ekran görüntüsü modu |
 
 ## Destek ol 💜

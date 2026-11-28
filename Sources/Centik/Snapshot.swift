@@ -30,6 +30,12 @@ enum Snapshot {
         DemoData.apply(to: state)
         state.matches.overrideTeam = Teams.superLig[0]
         await state.matches.fetch()
+        await state.weather.loadDemo(city: "İstanbul")
+        let now = Date()
+        state.places.setDemo(here: "Şişli, İstanbul", places: [
+            (SavedPlace(name: "Ev", address: "Üsküdar, İstanbul", lat: 41.02, lon: 29.02), PlaceETA(minutes: 38, km: 14.2, updated: now)),
+            (SavedPlace(name: "İş", address: "Maslak, İstanbul", lat: 41.11, lon: 29.02), PlaceETA(minutes: 22, km: 9.6, updated: now)),
+        ])
         state.clipboard.setDemo(["github.com/mahmutceelik/centik", "Toplantı notları: Perşembe 14:00, ürün sunumu",
                                  "brew install --cask centik", "Saygı yaşamdan uzun sürer.",
                                  "mahmut@ornek.com", "İstanbul, Kadıköy — Moda Caddesi No: 12"])
@@ -42,6 +48,9 @@ enum Snapshot {
         state.prayerAlert = PrayerAlert(name: "Akşam", minutes: 12)
         render(state, to: dir.appendingPathComponent("kapali-vakit.png"), height: 60)
         state.prayerAlert = nil
+        state.rainAlert = WeatherStore.RainAlert(prob: 70, hour: Date())
+        render(state, to: dir.appendingPathComponent("kapali-yagmur.png"), height: 60)
+        state.rainAlert = nil
         await state.prayer.loadDemo(city: "İstanbul")
         state.isOpen = true
 

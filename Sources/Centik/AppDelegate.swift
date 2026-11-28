@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         createPanel()
+        PlacesWindow.store = state.places
         if demoMode {
             Demo.run(state: state, screen: targetScreen) { [weak self] open in self?.setOpen(open) }
             return
@@ -137,6 +138,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if state.prefs.isEnabled(.kur) { state.market.refreshIfNeeded() }
             state.agenda.refreshStatus(); state.agenda.reload(); state.agenda.refreshGoogleIfNeeded()
             if state.prefs.isEnabled(.futbol) { state.matches.refreshIfNeeded() }
+            if state.prefs.isEnabled(.hava) { state.weather.refreshIfNeeded() }
+            if state.prefs.isEnabled(.yol) { state.places.refreshIfNeeded() }
         }
     }
 }

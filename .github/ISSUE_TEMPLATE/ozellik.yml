@@ -1,0 +1,13 @@
+name: 💡 Özellik isteği
+description: Çentik'e eklenmesini istediğin bir şey
+labels: [öneri]
+body:
+  - type: textarea
+    id: fikir
+    attributes:
+      label: Fikrin ne?
+    validations: { required: true }
+  - type: textarea
+    id: neden
+    attributes:
+      label: Neden işine yarar?

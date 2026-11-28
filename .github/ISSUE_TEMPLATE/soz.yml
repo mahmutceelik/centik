@@ -1,0 +1,21 @@
+name: 📜 Söz düzeltme / öneri
+description: Günün sözü listesinde bir düzeltme ya da yeni söz önerisi
+labels: [günün-sözü]
+body:
+  - type: dropdown
+    id: tur
+    attributes:
+      label: Ne yapmak istiyorsun?
+      options: [Yanlış atfedilmiş bir sözü bildir, Yeni söz öner, Yazım/çeviri düzeltmesi]
+    validations: { required: true }
+  - type: textarea
+    id: soz
+    attributes:
+      label: Söz ve kime ait olduğu
+    validations: { required: true }
+  - type: textarea
+    id: kaynak
+    attributes:
+      label: Kaynak
+      description: Kitap, eser adı, sayfa ya da güvenilir bir bağlantı. Kaynaksız öneriler eklenmez.
+    validations: { required: true }

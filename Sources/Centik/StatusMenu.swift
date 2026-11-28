@@ -1,0 +1,72 @@
+import AppKit
+import ServiceManagement
+
+/// Menü çubuğu simgesi: girişte başlat, ayarlar, çıkış.
+@MainActor
+final class StatusMenu: NSObject, NSMenuDelegate {
+    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let loginItem = NSMenuItem(title: "Girişte Başlat", action: #selector(toggleLogin), keyEquivalent: "")
+
+    override init() {
+        super.init()
+        if let button = item.button {
+            button.image = NSImage(systemSymbolName: "rectangle.topthird.inset.filled", accessibilityDescription: "Çentik")
+            button.image?.isTemplate = true
+        }
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        let menu = NSMenu()
+        menu.delegate = self
+        let title = NSMenuItem(title: "Çentik \(version)", action: nil, keyEquivalent: "")
+        title.isEnabled = false
+        menu.addItem(title)
+        menu.addItem(.separator())
+        let settings = NSMenuItem(title: "Ayarlar…", action: #selector(openSettings), keyEquivalent: ",")
+        settings.target = self
+        menu.addItem(settings)
+        loginItem.target = self
+        menu.addItem(loginItem)
+        menu.addItem(.separator())
+        let quit = NSMenuItem(title: "Çentik'ten Çık", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(quit)
+        item.menu = menu
+
+        enableOnFirstLaunch()
+    }
+
+    /// Uygulamalar klasöründen ilk kez açıldığında girişte başlatmayı otomatik aç.
+    private func enableOnFirstLaunch() {
+        let key = "login.autoEnabled"
+        guard !UserDefaults.standard.bool(forKey: key),
+              Bundle.main.bundlePath.hasPrefix("/Applications/") else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        try? SMAppService.mainApp.register()
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        switch SMAppService.mainApp.status {
+        case .enabled: loginItem.state = .on; loginItem.title = "Girişte Başlat"
+        case .requiresApproval: loginItem.state = .mixed; loginItem.title = "Girişte Başlat (onay bekliyor…)"
+        default: loginItem.state = .off; loginItem.title = "Girişte Başlat"
+        }
+    }
+
+    @objc private func openSettings() { SettingsWindow.show() }
+
+    @objc private func toggleLogin() {
+        let service = SMAppService.mainApp
+        do {
+            switch service.status {
+            case .enabled: try service.unregister()
+            case .requiresApproval: SMAppService.openSystemSettingsLoginItems()
+            default:
+                try service.register()
+                if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+            }
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = "Girişte başlatma ayarlanamadı"
+            alert.informativeText = "Çentik'i Uygulamalar klasörüne taşıyıp tekrar dene.\n\n\(error.localizedDescription)"
+            alert.runModal()
+        }
+    }
+}

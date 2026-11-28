@@ -1,0 +1,217 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Üst köşeleri dışa doğru kıvrılan (ekran çerçevesine kaynayan) çentik şekli.
+struct NotchShape: Shape {
+    var topRadius: CGFloat
+    var bottomRadius: CGFloat
+
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { .init(topRadius, bottomRadius) }
+        set { topRadius = newValue.first; bottomRadius = newValue.second }
+    }
+
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let t = topRadius, b = bottomRadius
+        p.move(to: CGPoint(x: r.minX, y: r.minY))
+        p.addQuadCurve(to: CGPoint(x: r.minX + t, y: r.minY + t), control: CGPoint(x: r.minX + t, y: r.minY))
+        p.addLine(to: CGPoint(x: r.minX + t, y: r.maxY - b))
+        p.addQuadCurve(to: CGPoint(x: r.minX + t + b, y: r.maxY), control: CGPoint(x: r.minX + t, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.maxX - t - b, y: r.maxY))
+        p.addQuadCurve(to: CGPoint(x: r.maxX - t, y: r.maxY - b), control: CGPoint(x: r.maxX - t, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.maxX - t, y: r.minY + t))
+        p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.minY), control: CGPoint(x: r.maxX - t, y: r.minY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+struct NotchView: View {
+    @EnvironmentObject var state: NotchState
+
+    var body: some View {
+        let open = state.isOpen
+        let size = open ? state.openSize : state.closedSize
+        let topR: CGFloat = open ? 14 : 6
+
+        VStack(spacing: 0) {
+            ZStack(alignment: .top) {
+                NotchShape(topRadius: topR, bottomRadius: open ? 26 : 10)
+                    .fill(open ? state.prefs.background : Color.black) // kapalıyken donanım çentiğiyle kaynaşsın
+                    .shadow(color: .black.opacity(open ? 0.45 : 0), radius: 12, y: 4)
+
+                if !open, let alert = state.activePrayerAlert {
+                    PrayerActivityView(alert: alert, height: state.notchSize.height)
+                        .padding(.horizontal, topR + 10)
+                        .transition(.opacity)
+                } else if !open, state.musicActivity {
+                    LiveActivityView(music: state.music, height: state.notchSize.height, animated: !state.snapshotMode)
+                        .padding(.horizontal, topR + 8)
+                        .transition(.opacity)
+                }
+
+                if open {
+                    content
+                        .padding(.horizontal, topR + 18)
+                        .padding(.top, state.notchSize.height + 4)
+                        .padding(.bottom, 16)
+                        .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+                }
+            }
+            .frame(width: size.width + topR * 2, height: size.height)
+            .overlay {
+                if state.dropTargeted {
+                    NotchShape(topRadius: topR, bottomRadius: 26)
+                        .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+                }
+            }
+            .modifier(FileDrop(enabled: !state.snapshotMode, targeted: dropBinding) { providers in
+                state.tab = .raf
+                state.shelf.add(providers: providers)
+            })
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var dropBinding: Binding<Bool> {
+        Binding(get: { state.dropTargeted }, set: { state.dropTargeted = $0 })
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            header
+            Group {
+                switch state.tab {
+                case .muzik: MusicWidget(music: state.music)
+                case .raf: ShelfWidget(shelf: state.shelf, scrolls: !state.snapshotMode)
+                case .vakit: PrayerWidget(prayer: state.prayer, nativeControls: !state.snapshotMode)
+                case .kur: MarketWidget(market: state.market)
+                case .takvim: CalendarWidget(agenda: state.agenda, scrolls: !state.snapshotMode)
+                case .animsatici: RemindersWidget(agenda: state.agenda, scrolls: !state.snapshotMode)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .clipped()
+            if state.prefs.showQuote {
+                Divider().overlay(Color.white.opacity(0.08))
+                QuoteLine(quotes: state.quotes, background: state.prefs.background)
+            }
+        }
+        .foregroundStyle(.white)
+    }
+
+    private var header: some View {
+        HStack(spacing: 4) {
+            ForEach(state.prefs.visibleTabs) { tab in
+                let selected = state.tab == tab
+                Button {
+                    withAnimation(.easeOut(duration: 0.15)) { state.tab = tab }
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: tab.icon)
+                        if selected { Text(tab.title) } // seçili olmayanlar yalnızca simge
+                    }
+                    .font(.system(size: 11, weight: .semibold))
+                    .padding(.horizontal, selected ? 10 : 8).padding(.vertical, 5)
+                    .background(Capsule().fill(selected ? Color.white.opacity(0.16) : .clear))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(selected ? .white : .white.opacity(0.55))
+                .help(tab.title)
+            }
+            Spacer()
+            Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "tr_TR")))
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.white.opacity(0.5))
+                .padding(.trailing, 4)
+            Button { SettingsWindow.show() } label: {
+                Image(systemName: "gearshape").font(.system(size: 11, weight: .semibold))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.white.opacity(0.45))
+            .help("Ayarlar")
+        }
+    }
+}
+
+/// Dosya bırakma alanı (ekran görüntüsü modunda kapatılabilir)
+struct FileDrop: ViewModifier {
+    let enabled: Bool
+    let targeted: Binding<Bool>
+    let onDrop: ([NSItemProvider]) -> Void
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.onDrop(of: [.fileURL], isTargeted: targeted) { providers in
+                onDrop(providers); return true
+            }
+        } else {
+            content
+        }
+    }
+}
+
+/// Kapalı çentiğin iki yanında: solda mini kapak, sağda ses dalgası.
+struct LiveActivityView: View {
+    @ObservedObject var music: MusicController
+    let height: CGFloat
+    var animated = true
+
+    var body: some View {
+        let side = height - 12
+        HStack {
+            ArtworkView(music: music, size: side, corner: 5)
+            Spacer()
+            Waveform(color: music.tint, animated: animated)
+                .frame(width: side + 4, height: side * 0.8)
+        }
+        .frame(height: height)
+    }
+}
+
+/// Apple tarzı ses dalgası: ince yuvarlak çubuklar, ortası yüksek,
+/// her çubuk iki farklı frekansın karışımıyla yumuşak ve organik hareket eder.
+struct Waveform: View {
+    var color: Color = .white
+    var animated = true
+
+    private let envelope: [Double] = [0.55, 0.85, 1.0, 0.8, 0.6]
+    private let freqs: [(Double, Double)] = [(3.1, 7.7), (4.3, 6.1), (2.7, 8.9), (3.9, 5.3), (4.9, 7.1)]
+    private let phases: [(Double, Double)] = [(0.0, 1.3), (2.1, 0.4), (4.0, 2.9), (1.2, 5.1), (3.3, 3.7)]
+
+    var body: some View {
+        if animated {
+            TimelineView(.animation) { ctx in
+                bars(t: ctx.date.timeIntervalSinceReferenceDate)
+            }
+        } else {
+            bars(t: 1.15)
+        }
+    }
+
+    private func level(_ i: Int, _ t: Double) -> Double {
+        let (f1, f2) = freqs[i], (p1, p2) = phases[i]
+        let n = (sin(t * f1 + p1) + 0.6 * sin(t * f2 + p2)) / 1.6 // -1…1
+        return envelope[i] * (0.3 + 0.7 * (n + 1) / 2)
+    }
+
+    private func bars(t: Double) -> some View {
+        GeometryReader { geo in
+            let count = envelope.count
+            let barW = max(2, geo.size.width / CGFloat(count * 2 - 1))
+            HStack(alignment: .center, spacing: barW) {
+                ForEach(0..<count, id: \.self) { i in
+                    Capsule()
+                        .fill(color)
+                        .frame(width: barW, height: max(barW, geo.size.height * level(i, t)))
+                }
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .shadow(color: color.opacity(0.45), radius: 3)
+    }
+}

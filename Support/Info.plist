@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key><string>Centik</string>
+    <key>CFBundleIdentifier</key><string>app.centik.mac</string>
+    <key>CFBundleName</key><string>Çentik</string>
+    <key>CFBundleDisplayName</key><string>Çentik</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>0.7.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleDevelopmentRegion</key><string>tr</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSUIElement</key><true/>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Çentik, çalan şarkıyı göstermek ve kontrol etmek için Spotify ve Müzik uygulamalarıyla konuşur.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Çentik, bugünkü ve yarınki etkinliklerini çentikte göstermek için takvimine erişir. Veriler Mac'inden çıkmaz.</string>
+    <key>NSCalendarsUsageDescription</key>
+    <string>Çentik, etkinliklerini çentikte göstermek için takvimine erişir.</string>
+    <key>NSRemindersFullAccessUsageDescription</key>
+    <string>Çentik, yapılacaklarını çentikte göstermek ve tamamlananları işaretlemek için Anımsatıcılar'a erişir.</string>
+    <key>NSRemindersUsageDescription</key>
+    <string>Çentik, yapılacaklarını çentikte göstermek için Anımsatıcılar'a erişir.</string>
+</dict>
+</plist>

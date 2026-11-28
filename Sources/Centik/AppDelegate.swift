@@ -1,0 +1,128 @@
+import AppKit
+import SwiftUI
+
+/// Kenarlıksız, odak çalmayan ve menü çubuğunun üstüne çıkabilen panel.
+final class NotchPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var panel: NotchPanel!
+    private let state = NotchState()
+    private var timer: Timer?
+    private var closeWorkItem: DispatchWorkItem?
+    private var statusMenu: StatusMenu?
+    /// `--acik` ile açılırsa panel sürekli açık kalır (demo/ekran görüntüsü için)
+    private let pinnedOpen = CommandLine.arguments.contains("--acik")
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        if CommandLine.arguments.contains("--snapshot") {
+            Task { _ = await Snapshot.runIfRequested(); NSApp.terminate(nil) }
+            return
+        }
+        createPanel()
+        statusMenu = StatusMenu()
+        OnboardingWindow.showIfNeeded()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(screensChanged),
+            name: NSApplication.didChangeScreenParametersNotification, object: nil)
+
+        // Fare konumunu yokla: erişilebilirlik izni gerektirmez.
+        timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+    }
+
+    /// Çentikli ekranı (dahili ekran) bul; yoksa ana ekranı kullan.
+    private var targetScreen: NSScreen {
+        NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main ?? NSScreen.screens[0]
+    }
+
+    private func measureNotch(on screen: NSScreen) -> CGSize {
+        let top = screen.safeAreaInsets.top
+        if top > 0,
+           let left = screen.auxiliaryTopLeftArea?.width,
+           let right = screen.auxiliaryTopRightArea?.width {
+            return CGSize(width: screen.frame.width - left - right, height: top)
+        }
+        // Çentiksiz ekran: menü çubuğunda sahte bir çentik göster
+        return CGSize(width: 190, height: NSStatusBar.system.thickness)
+    }
+
+    private func createPanel() {
+        let screen = targetScreen
+        state.notchSize = measureNotch(on: screen)
+
+        panel = NotchPanel(
+            contentRect: panelFrame(on: screen),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.level = .statusBar + 1
+        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        panel.isMovable = false
+        panel.ignoresMouseEvents = true
+
+        let host = NSHostingView(rootView: NotchView().environmentObject(state))
+        host.sizingOptions = []
+        panel.contentView = host
+        panel.orderFrontRegardless()
+    }
+
+    private func panelFrame(on screen: NSScreen) -> NSRect {
+        let s = state.openSize
+        let w = s.width + 40, h = s.height + 20 // gölge/animasyon payı
+        return NSRect(x: screen.frame.midX - w / 2, y: screen.frame.maxY - h, width: w, height: h)
+    }
+
+    @objc private func screensChanged() {
+        let screen = targetScreen
+        state.notchSize = measureNotch(on: screen)
+        panel.setFrame(panelFrame(on: screen), display: true)
+    }
+
+    private func tick() {
+        if pinnedOpen { if !state.isOpen { setOpen(true) }; return }
+        let mouse = NSEvent.mouseLocation
+        let screen = targetScreen
+        let top = screen.frame.maxY, mid = screen.frame.midX
+
+        if !state.isOpen {
+            // Çentik alanı (biraz genişletilmiş)
+            let n = state.closedSize
+            let hot = NSRect(x: mid - n.width / 2 - 10, y: top - n.height - 4,
+                             width: n.width + 20, height: n.height + 4)
+            if hot.contains(mouse) { setOpen(true) }
+        } else {
+            let o = state.openSize
+            let area = NSRect(x: mid - o.width / 2, y: top - o.height,
+                              width: o.width, height: o.height).insetBy(dx: -12, dy: -12)
+            if area.contains(mouse) {
+                closeWorkItem?.cancel(); closeWorkItem = nil
+            } else if closeWorkItem == nil {
+                let item = DispatchWorkItem { [weak self] in
+                    MainActor.assumeIsolated { self?.setOpen(false) }
+                }
+                closeWorkItem = item
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: item)
+            }
+        }
+    }
+
+    private func setOpen(_ open: Bool) {
+        closeWorkItem = nil
+        guard state.isOpen != open else { return }
+        panel.ignoresMouseEvents = !open
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.78)) {
+            state.isOpen = open
+        }
+        if open {
+            if state.prefs.isEnabled(.kur) { state.market.refreshIfNeeded() }
+            state.agenda.refreshStatus(); state.agenda.reload()
+        }
+    }
+}

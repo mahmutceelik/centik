@@ -1,0 +1,25 @@
+name: 🐛 Hata bildirimi
+description: Bir şey beklendiği gibi çalışmıyor
+labels: [hata]
+body:
+  - type: textarea
+    id: ne
+    attributes:
+      label: Ne oldu?
+      description: Ne yaptın, ne bekliyordun, ne oldu?
+    validations: { required: true }
+  - type: input
+    id: surum
+    attributes:
+      label: Çentik sürümü
+      description: Menü çubuğu simgesine tıklayınca en üstte yazar
+      placeholder: "0.7.0"
+  - type: input
+    id: macos
+    attributes:
+      label: macOS sürümü ve Mac modeli
+      placeholder: "macOS 27.2, MacBook Air M3"
+  - type: textarea
+    id: ekran
+    attributes:
+      label: Ekran görüntüsü / video (isteğe bağlı)

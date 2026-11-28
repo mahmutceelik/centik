@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; }
+  body { width: 2000px; height: 1500px; position: relative; overflow: hidden;
+         background: #fbf9f4; background-image: radial-gradient(#dcd8cf 1.4px, transparent 1.4px); background-size: 34px 34px;
+         font-family: "Chalkboard SE", "Chalkboard", "Noteworthy", sans-serif; color: #1a1a1a; }
+  svg { position: absolute; inset: 0; }
+  .title { position: absolute; top: 18px; left: 0; right: 0; text-align: center;
+           font-family: "Marker Felt", "Chalkboard SE"; font-weight: 700; font-size: 86px; letter-spacing: 4px; }
+  .sub { position: absolute; top: 132px; left: 0; right: 0; text-align: center; font-size: 30px; color: #444; }
+  .box { position: absolute; width: 240px; height: 88px; display: flex; align-items: center; justify-content: center;
+         text-align: center; font-size: 25px; line-height: 1.15; background: #fff; border: 3px solid #111;
+         box-shadow: 4px 4px 0 #111; padding: 6px 10px; box-sizing: border-box; }
+  .dash { background: #efede8; border: 3px dashed #9a978f; box-shadow: none; color: #8c897f; }
+  .yellow { background: #fbe9a0; border-width: 5px; box-shadow: 6px 6px 0 #111; font-family: "Marker Felt"; font-weight: 700;
+            font-size: 34px; letter-spacing: 2px; width: 280px; }
+  .ellipse { border-radius: 50%; box-shadow: none; border-width: 4px; }
+  .oval { position: absolute; width: 230px; height: 84px; display: flex; align-items: center; justify-content: center;
+          font-family: "Marker Felt"; font-weight: 700; font-size: 40px; color: #e0283a; letter-spacing: 2px; transform: rotate(-4deg); }
+  .oval::before, .oval::after { content: ""; position: absolute; inset: 0; border: 4px solid #e0283a; border-radius: 50%; }
+  .oval::after { inset: -6px 4px 4px -4px; transform: rotate(3deg); border-width: 3px; }
+  .big { position: absolute; left: 700px; top: 935px; width: 580px; height: 270px; display: flex; align-items: center; justify-content: center;
+         font-family: "Marker Felt"; font-weight: 700; font-size: 140px; color: #e0283a; letter-spacing: 6px; transform: rotate(-5deg); }
+  .big::before, .big::after { content: ""; position: absolute; inset: 0; border: 6px solid #e0283a; border-radius: 50%; }
+  .big::after { inset: -12px 10px 8px -10px; transform: rotate(4deg); border-width: 4px; }
+  .big .u { position: absolute; bottom: 62px; left: 110px; right: 110px; height: 6px; background: #e0283a; border-radius: 3px; transform: rotate(-1deg); }
+  .big .u2 { bottom: 48px; left: 140px; right: 140px; height: 4px; }
+  .label { position: absolute; font-size: 21px; color: #222; }
+  .note { position: absolute; font-family: "Noteworthy", "Chalkboard SE"; font-size: 28px; color: #2340b5; line-height: 1.15; text-align: center; }
+  .formula { position: absolute; left: 60px; top: 470px; width: 530px; height: 150px; background: #fbeba4; transform: rotate(-2deg);
+             box-shadow: 6px 8px 0 rgba(0,0,0,.08); border: 2px solid #e5d27a; text-align: center; }
+  .formula .h { font-family: "Marker Felt"; font-weight: 700; font-size: 44px; color: #2340b5; margin-top: 14px; letter-spacing: 3px; }
+  .formula .t { font-family: "Noteworthy"; font-size: 32px; color: #2340b5; margin-top: 4px; transform: rotate(-2deg); }
+  .foot { position: absolute; bottom: 22px; font-size: 26px; color: #8c897f; font-family: "Noteworthy"; }
+</style>
+</head>
+<body>
+<svg id="svg" width="2000" height="1500">
+  <defs>
+    <marker id="ah" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1,1 L11,6 L1,11" fill="none" stroke="#e0283a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="ahb" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1,1 L11,6 L1,11" fill="none" stroke="#2340b5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+</svg>
+
+<div class="title">MACBOOK ÇENTİĞİN NEDEN BOŞ?</div>
+<div style="position:absolute;top:122px;left:520px;width:960px;height:8px;background:#e0283a;border-radius:4px;transform:rotate(-0.4deg)"></div>
+<div class="sub">(%100 bilimsel. kaynak: GitHub yıldızları)</div>
+
+<div class="formula"><div class="h">FORMÜL</div><div class="t">boş çentik + Türkçe panel = Çentik</div></div>
+<div class="big">ÇENTİK<div class="u"></div><div class="u u2"></div></div>
+
+<div class="foot" style="left:40px">@mahmutceelikk</div>
+<div class="foot" style="left:640px">github.com/mahmutceelik/centik · ücretsiz · açık kaynak · Türkçe</div>
+
+<script>
+const X = [160, 485, 810, 1135, 1460, 1785];
+const Y = { A: 240, B: 392, C: 545, D: 697, E: 849, F: 1001, G: 1153, H: 1305, I: 1420 };
+const W = 240, H = 88;
+
+// [id, sınıf, metin]  — id: satır harfi + sütun
+const items = [
+  ["A0","ellipse","MacBook'u açtın"], ["A1","box","Çentiğe hiç dikkatle baktın mı?"], ["A2","box","Ortada sadece kamera mı var?"],
+  ["A3","box","Etrafı bomboş mu?"], ["A4","box","Fareyi oraya götürdün"], ["A5","yellow","PANEL AÇILDI"],
+  ["B1","dash","Hâlâ bakmıyorsun."], ["B2","dash","Face ID yok, biliyoruz."], ["B3","dash","Çentik zaten kurulu. Selam!"],
+  ["C5","box","Müzik çalıyor mu?"], ["C4","box","Kapak ve ses dalgası belirdi"], ["C3","box","Dalga, kapağın renginde"], ["C2","oval","ÇENTİK"],
+  ["D5","box","Namaz vakti yaklaşıyor mu?"], ["D4","box","Çentikte \"12 dk\" yazdı"], ["D3","box","Akşam'a yetiştin"],
+  ["D2","box","Hangi şehirdesin?"], ["D1","box","81 ilin vakti hazır"], ["D0","oval","ÇENTİK"],
+  ["E5","box","Takımın maçta mı?"], ["E4","box","Çentikte canlı skor"], ["E3","box","Gol oldu mu?"],
+  ["E2","box","Ofiste bağırdın"], ["E1","box","Herkes çentiğine baktı"], ["E0","box","Onlar da indirdi"],
+  ["F5","box","Dolar ne oldu acaba?"], ["F4","box","Piyasa sekmesine baktın"], ["F0","oval","ÇENTİK"],
+  ["G5","box","Kopyaladığını kaybettin mi?"], ["G4","box","Pano geçmişinde duruyor"], ["G0","box","Link ilk yanıtta 👇"],
+  ["H5","box","Bugün güzel bir söz okudun mu?"], ["H4","box","Günün sözü çıktı"], ["H3","box","Tek tıkla paylaştın"],
+  ["H2","box","Biri alıntılayıp şema çizdi"], ["H1","box","Şu an o şemayı okuyorsun"], ["H0","box","Hâlâ indirmedin mi?"],
+  ["I5","dash","Yine de çentiğini boş bıraktı"],
+];
+
+const rect = {};
+for (const [id, cls, text] of items) {
+  const cx = X[+id[1]], cy = Y[id[0]];
+  const el = document.createElement("div");
+  el.className = cls === "oval" ? "oval" : "box " + cls;
+  el.textContent = text;
+  document.body.appendChild(el);
+  const w = cls === "yellow" ? 280 : cls === "oval" ? 230 : W, h = cls === "oval" ? 84 : H;
+  el.style.left = (cx - w / 2) + "px"; el.style.top = (cy - h / 2) + "px";
+  rect[id] = { cx, cy, w, h };
+}
+rect.BIG = { cx: 990, cy: 1070, w: 560, h: 250, ellipse: true };
+
+const svg = document.getElementById("svg");
+function edge(r, tx, ty, gap = 12) {
+  const dx = tx - r.cx, dy = ty - r.cy;
+  let t;
+  if (r.ellipse) { const a = r.w / 2, b = r.h / 2; t = 1 / Math.sqrt((dx * dx) / (a * a) + (dy * dy) / (b * b)); }
+  else { t = Math.min(Math.abs((r.w / 2) / (dx || 1e-9)), Math.abs((r.h / 2) / (dy || 1e-9))); }
+  const len = Math.hypot(dx, dy);
+  return [r.cx + dx * t + (dx / len) * gap, r.cy + dy * t + (dy / len) * gap];
+}
+function line(pts, color = "#e0283a", marker = "ah", width = 3.2) {
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+  p.setAttribute("points", pts.map(q => q.join(",")).join(" "));
+  p.setAttribute("fill", "none"); p.setAttribute("stroke", color); p.setAttribute("stroke-width", width);
+  p.setAttribute("stroke-linecap", "round"); p.setAttribute("stroke-linejoin", "round");
+  p.setAttribute("marker-end", `url(#${marker})`);
+  svg.appendChild(p);
+}
+function label(text, x, y) {
+  const l = document.createElement("div"); l.className = "label"; l.textContent = text;
+  l.style.left = x + "px"; l.style.top = y + "px"; document.body.appendChild(l);
+}
+function arrow(a, b, text) {
+  const A = rect[a], B = rect[b];
+  const [x1, y1] = edge(A, B.cx, B.cy, 8), [x2, y2] = edge(B, A.cx, A.cy, 10);
+  line([[x1, y1], [x2, y2]]);
+  if (text) {
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    if (Math.abs(y1 - y2) < 4) label(text, mx - text.length * 5, my - 34);   // yatay: üstüne
+    else label(text, mx + 12, my - 14);                                     // dikey: yanına
+  }
+}
+
+[["A0","A1"],["A1","A2","Evet"],["A2","A3","Evet"],["A3","A4","Evet"],["A4","A5"],
+ ["A1","B1","Hayır"],["A2","B2","Hayır"],["A3","B3","Hayır"],
+ ["C5","C4","Evet"],["C4","C3"],["C3","C2"],
+ ["C5","D5","Hayır"],["D5","D4","Evet"],["D4","D3"],["D3","D2"],["D2","D1","81 il"],["D1","D0"],
+ ["D5","E5","Hayır"],["E5","E4","Evet"],["E4","E3"],["E3","E2","Evet"],["E2","E1"],["E1","E0"],["E0","F0"],
+ ["E3","BIG","Hayır"],
+ ["E5","F5","Hayır"],["F5","F4","Evet"],["F4","BIG"],
+ ["F5","G5","Hayır"],["G5","G4","Evet"],["G4","BIG"],
+ ["G5","H5","Hayır"],["H5","H4","Hayır"],["H4","H3"],["H3","H2"],["H3","BIG"],["H2","H1"],["H1","H0"],
+ ["H0","G0","Evet"],["G0","F0"],["H5","I5","Evet"],
+].forEach(a => arrow(...a));
+
+// A5 → C5 uzun dikey ok
+line([[1785, 240 + 50], [1785, 545 - 56]]);
+// B1 → A0 "tekrar bak" döngüsü
+line([[485 - 125, 392], [160, 392], [160, 240 + 52]]);
+label("tekrar bak", 200, 402);
+
+// Mavi notlar
+function note(text, x, y, ax1, ay1, ax2, ay2) {
+  const n = document.createElement("div"); n.className = "note"; n.innerHTML = text;
+  n.style.left = x + "px"; n.style.top = y + "px"; document.body.appendChild(n);
+  if (ax1 !== undefined) line([[ax1, ay1], [ax2, ay2]], "#2340b5", "ahb", 2.6);
+}
+note("buradan sonra<br>geri dönüş yok", 1470, 330, 1620, 400, 1760, 430);
+note("hepsi aynı<br>uygulama", 395, 1010, 560, 1050, 690, 1065);
+note("(bugüne kadar 3 kişi)", 1385, 1405);
+</script>
+</body>
+</html>

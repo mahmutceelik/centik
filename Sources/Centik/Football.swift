@@ -239,9 +239,13 @@ struct MatchesWidget: View {
 struct LiveMatchView: View {
     let match: Match
     let height: CGFloat
+    var useLogo = true
     var body: some View {
         HStack {
-            TeamLogo(id: match.us.id, size: height - 12)
+            Group {
+                if useLogo { TeamLogo(id: match.us.id, size: height - 12) }
+                else { Image(systemName: "soccerball").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white) }
+            }
             Spacer()
             HStack(spacing: 4) {
                 Circle().fill(Color.red).frame(width: 5, height: 5)

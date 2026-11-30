@@ -84,7 +84,7 @@ struct NotchView: View {
         case .volume: VolumeFlashView(volume: state.volume, height: h)
         case .agentAttention(let s), .agentWorking(let s): AgentActivityView(session: s, height: h, animated: !state.snapshotMode)
         case .prayer(let p): PrayerActivityView(alert: p, height: h)
-        case .match(let m): LiveMatchView(match: m, height: h)
+        case .match(let m): LiveMatchView(match: m, height: h, useLogo: !state.snapshotMode)
         case .focus: FocusActivityView(focus: state.focus, height: h)
         case .rain(let r): RainAlertView(alert: r, height: h)
         case .music: LiveActivityView(music: state.music, height: h, animated: !state.snapshotMode)
@@ -202,6 +202,8 @@ struct LiveActivityView: View {
 /// Apple tarzı ses dalgası: ince yuvarlak çubuklar, ortası yüksek,
 /// her çubuk iki farklı frekansın karışımıyla yumuşak ve organik hareket eder.
 struct Waveform: View {
+    /// Tanıtım videosu kare kare çizilirken dalganın zamanı
+    nonisolated(unsafe) static var frameTime: Double?
     var color: Color = .white
     var animated = true
 
@@ -215,7 +217,7 @@ struct Waveform: View {
                 bars(t: ctx.date.timeIntervalSinceReferenceDate)
             }
         } else {
-            bars(t: 1.15)
+            bars(t: Waveform.frameTime ?? 1.15)
         }
     }
 

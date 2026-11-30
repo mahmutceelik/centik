@@ -22,6 +22,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Tanıtım videosu üret
         if let i = CommandLine.arguments.firstIndex(of: "--promo"), i + 1 < CommandLine.arguments.count {
             let out = URL(fileURLWithPath: CommandLine.arguments[i + 1])
+            // --boyut 1080x1080 gibi (varsayılan 1080x1350)
+            if let j = CommandLine.arguments.firstIndex(of: "--boyut"), j + 1 < CommandLine.arguments.count {
+                let d = CommandLine.arguments[j + 1].split(separator: "x").compactMap { Int($0) }
+                if d.count == 2 { Promo.W = d[0]; Promo.H = d[1] }
+            }
             Task { @MainActor in await Promo.run(out: out); exit(0) }
             return
         }

@@ -6,7 +6,8 @@ import SwiftUI
 /// Her kare uygulamanın gerçek arayüzüyle çizilir; her özelliğin kodla üretilmiş kendi sesi vardır.
 @MainActor
 enum Promo {
-    static let W = 1080, H = 1350, fps = 60
+    static var W = 1080, H = 1350
+    static let fps = 60
 
     enum ClosedDemo { case music, agent, rain, prayer, match }
 

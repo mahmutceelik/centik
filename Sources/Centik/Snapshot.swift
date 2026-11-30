@@ -68,6 +68,11 @@ enum Snapshot {
         let savedAgents = state.agents.sessions
         state.agents.setDemo([])
         render(state, to: dir.appendingPathComponent("kapali-odak.png"), height: 60)
+        state.focus.stop()
+        state.move.setDemo(phase: .remind, sitting: 52, stood: 4)
+        render(state, to: dir.appendingPathComponent("kapali-hareket.png"), height: 60)
+        state.move.setDemo(phase: .idle, sitting: 32, stood: 4)
+        state.focus.setDemo(remaining: 18 * 60 + 42, total: 25 * 60, done: 3)
         state.agents.setDemo(savedAgents)
         await state.prayer.loadDemo(city: "İstanbul")
         state.isOpen = true

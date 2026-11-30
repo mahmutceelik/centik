@@ -30,6 +30,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { @MainActor in await Promo.run(out: out); exit(0) }
             return
         }
+        // Geliştirici testi: hareket hatırlatıcı mantığı (sanal zamanla, istatistik yazmadan)
+        if CommandLine.arguments.contains("--test-move") {
+            let m = MoveStore(); m.persist = false; m.minutes = 50; m.quietNights = false; m.enabled = true
+            let t0 = Calendar.current.date(bySettingHour: 14, minute: 0, second: 0, of: Date())!
+            func at(_ min: Double, idle: Double) -> String {
+                m.tick(idle: idle, now: t0.addingTimeInterval(min * 60))
+                return "\(Int(min)). dk (boşta \(Int(idle)) sn): oturma \(m.sittingMinutes) dk, durum \(m.phase), bugün kalkış \(m.stoodToday)"
+            }
+            print(at(0, idle: 2)); print(at(30, idle: 5)); print(at(49, idle: 3)); print(at(51, idle: 4))
+            print(at(56, idle: 240))   // 4 dk uzaklaştı
+            print(at(57, idle: 1))     // döndü → aferin
+            print(at(70, idle: 2))
+            exit(0)
+        }
         // Geliştirici testi: güncellemeyi (CENTIK_UPDATE_FEED ile) sormadan kur
         if CommandLine.arguments.contains("--test-update") {
             Task { @MainActor in
@@ -62,6 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         Updater.shared.startSchedule()
         state.volume.start()
+        state.move.start()
         state.agents.start()
         statusMenu = StatusMenu()
         OnboardingWindow.showIfNeeded()

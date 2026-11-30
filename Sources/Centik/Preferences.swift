@@ -226,6 +226,8 @@ struct SettingsView: View {
 
             AgentSettings()
 
+            MoveSettings(move: .shared)
+
             GoogleCalendarSettings(google: .shared)
 
             VStack(alignment: .leading, spacing: 8) {

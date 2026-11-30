@@ -50,9 +50,10 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 |---|---|
 | ![](docs/hosgeldin.png) | ![](docs/ayarlar.png) |
 
-## Özellikler (v0.12)
+## Özellikler (v0.13)
 - **Müzik / video:** Spotify, Apple Müzik, Chrome, Safari, YouTube… sistemde ne çalıyorsa; oynat/duraklat, ileri, geri
 - **Yapay Zekâ:** Claude Code ve Codex ne yapıyor? Çentikte canlı: "Düzenliyor: dosya.swift", "Komut: npm test", **"Onay bekliyor"**, **"Bitti ✓"** (sesli). Ayarlar'dan tek tıkla bağlan; hook'lar durumu yalnızca bu Mac'e bildirir. **Kullanım**: 5 saatlik pencere (sıfırlanma saatiyle), bugün ve son 7 gün token kullanımı — Claude Code'un yerel kayıtlarından
+- **Hareket:** Apple Watch'taki gibi; uzun süre ara vermeden kullanınca çentikte "🧍 Kalk", mola verince "Aferin". Odakta, toplantıda (mikrofon/kamera açık) ve gece rahatsız etmez; izin gerektirmez
 - **Odak:** Pomodoro zamanlayıcısı (15/25/50 dk + mola); kapalı çentikte ilerleme halkası ve kalan süre, bitince ses
 - **Ses:** Müzik sekmesinde ses ayarı ve sessize alma; ses değişince çentikte kısa gösterge
 - **Canlı etkinlik:** Çalarken kapalı çentikte mini kapak ve rengini kapaktan alan Apple tarzı ses dalgası
@@ -103,6 +104,8 @@ Simgeyi yeniden çizmek için: `swiftc Tools/MakeIcon.swift -o mkicon && ./mkico
 - [x] **v0.9** Hava durumu + şemsiye önerisi, konum ve eve kaç dakika
 - [x] **v0.10** Claude Code/Codex durumu, Pomodoro odak, ses göstergesi
 - [x] **v0.12** Uygulama içi otomatik güncelleme
+- [x] **v0.13** Hareket hatırlatıcı
+- [ ] Göz molası (20-20-20) ve su hatırlatıcı
 - [ ] Ajan izin isteğine çentikten İzin Ver / Reddet
 - [ ] **v1.0** Apple Developer imzası + notarization (uyarısız kurulum). Betik hazır: `release.sh`
 - [ ] Canlı maç bildirimi (gol olunca çentikte kısa animasyon)
@@ -130,6 +133,7 @@ Simgeyi yeniden çizmek için: `swiftc Tools/MakeIcon.swift -o mkicon && ./mkico
 | `Places.swift` | Konum, kayıtlı yerler, araçla süre (CoreLocation + MapKit) |
 | `ClaudeUsage.swift` | Claude Code kullanımı (yerel oturum kayıtlarından) |
 | `Agents.swift` | Claude Code/Codex durumu: yerel olay alıcısı (127.0.0.1), hook kurulumu |
+| `Movement.swift` | Hareket hatırlatıcı (boşta kalma süresi, toplantı algılama) |
 | `Focus.swift` | Pomodoro odak zamanlayıcısı |
 | `Volume.swift` | Sistem ses seviyesi (CoreAudio) |
 | `Snapshot.swift` | Ekran görüntüsü modu |

@@ -86,6 +86,7 @@ struct NotchView: View {
         case .prayer(let p): PrayerActivityView(alert: p, height: h)
         case .match(let m): LiveMatchView(match: m, height: h, useLogo: !state.snapshotMode)
         case .focus: FocusActivityView(focus: state.focus, height: h)
+        case .move: MoveActivityView(move: state.move, height: h, time: Waveform.frameTime)
         case .rain(let r): RainAlertView(alert: r, height: h)
         case .music: LiveActivityView(music: state.music, height: h, animated: !state.snapshotMode)
         }
@@ -106,7 +107,11 @@ struct NotchView: View {
                         VolumeSlider(volume: state.volume, nativeControls: !state.snapshotMode)
                     }
                 case .ai: AgentsWidget(store: state.agents)
-                case .odak: FocusWidget(focus: state.focus)
+                case .odak:
+                    VStack(spacing: 6) {
+                        FocusWidget(focus: state.focus)
+                        MoveRow(move: state.move)
+                    }
                 case .raf: ShelfWidget(shelf: state.shelf, scrolls: !state.snapshotMode)
                 case .vakit: PrayerWidget(prayer: state.prayer, nativeControls: !state.snapshotMode)
                 case .hava: WeatherWidget(weather: state.weather, nativeControls: !state.snapshotMode)

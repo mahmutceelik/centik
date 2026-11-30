@@ -84,6 +84,7 @@ final class NotchState: ObservableObject {
     let volume = VolumeStore()
     let focus = FocusStore()
     let agents = AgentStore()
+    let move = MoveStore.shared
 
     /// Kapalıyken müzik çalıyorsa: çentik yanlara genişler (canlı etkinlik)
     @Published var nowPlaying: NowPlaying?
@@ -102,7 +103,7 @@ final class NotchState: ObservableObject {
     /// Kapalı haldeki boyut: canlı etkinlik varken iki yana kanat eklenir
     /// Kapalı çentikte o an ne gösterilecek (öncelik sırasıyla)
     enum Closed {
-        case volume, agentAttention(AgentStore.Session), prayer(PrayerAlert), match(Match), focus
+        case volume, agentAttention(AgentStore.Session), prayer(PrayerAlert), match(Match), move, focus
         case agentWorking(AgentStore.Session), rain(WeatherStore.RainAlert), music
     }
 
@@ -112,6 +113,7 @@ final class NotchState: ObservableObject {
         if let a = agent, a.state != .working { return .agentAttention(a) }
         if let p = activePrayerAlert { return .prayer(p) }
         if let m = liveMatch { return .match(m) }
+        if move.phase != .idle { return .move }
         if let a = agent { return .agentWorking(a) }
         if focus.phase != .idle || focus.banner != nil { return .focus }
         if let r = activeRainAlert { return .rain(r) }
@@ -125,7 +127,7 @@ final class NotchState: ObservableObject {
         case .agentAttention, .agentWorking: 46
         case .match: 28
         case .focus: 24
-        case .volume: 22
+        case .volume, .move: 22
         default: 14
         }
         let wing = notchSize.height + extra
@@ -161,7 +163,11 @@ final class NotchState: ObservableObject {
             DispatchQueue.main.async { withAnimation(.spring(response: 0.42, dampingFraction: 0.8)) { self?.objectWillChange.send() } }
         }
         updateClipboardWatching()
-        for o in [volume.objectWillChange, focus.objectWillChange, agents.objectWillChange] {
+        move.isFocusing = { [weak self] in
+            guard let f = self?.focus else { return false }
+            return f.phase == .focus && !f.paused
+        }
+        for o in [volume.objectWillChange, focus.objectWillChange, agents.objectWillChange, move.objectWillChange] {
             extraBags.append(o.sink { [weak self] in
                 DispatchQueue.main.async { withAnimation(.spring(response: 0.4, dampingFraction: 0.82)) { self?.objectWillChange.send() } }
             })

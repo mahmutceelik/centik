@@ -130,14 +130,14 @@ struct FocusWidget: View {
                 FocusRing(progress: focus.progress, color: color, line: 7)
                 VStack(spacing: 0) {
                     Text(focus.phase == .idle ? String(format: "%02d:00", focus.focusMinutes) : focus.clock)
-                        .font(.system(size: 22, weight: .semibold).monospacedDigit())
+                        .font(.system(size: 19, weight: .semibold).monospacedDigit())
                     Text(focus.phase == .rest ? "MOLA" : focus.phase == .focus ? (focus.paused ? "DURAKLADI" : "ODAK") : "HAZIR")
                         .font(.system(size: 9, weight: .bold)).foregroundStyle(color)
                 }
             }
-            .padding(5).frame(width: 104, height: 104)
+            .padding(4).frame(width: 90, height: 90)
 
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 7) {
                 if let b = focus.banner {
                     Text(b).font(.system(size: 15, weight: .semibold))
                 } else {

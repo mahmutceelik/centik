@@ -50,7 +50,7 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 |---|---|
 | ![](docs/hosgeldin.png) | ![](docs/ayarlar.png) |
 
-## Özellikler (v0.11)
+## Özellikler (v0.12)
 - **Müzik / video:** Spotify, Apple Müzik, Chrome, Safari, YouTube… sistemde ne çalıyorsa; oynat/duraklat, ileri, geri
 - **Yapay Zekâ:** Claude Code ve Codex ne yapıyor? Çentikte canlı: "Düzenliyor: dosya.swift", "Komut: npm test", **"Onay bekliyor"**, **"Bitti ✓"** (sesli). Ayarlar'dan tek tıkla bağlan; hook'lar durumu yalnızca bu Mac'e bildirir. **Kullanım**: 5 saatlik pencere (sıfırlanma saatiyle), bugün ve son 7 gün token kullanımı — Claude Code'un yerel kayıtlarından
 - **Odak:** Pomodoro zamanlayıcısı (15/25/50 dk + mola); kapalı çentikte ilerleme halkası ve kalan süre, bitince ses
@@ -67,13 +67,15 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 - **Anımsatıcı:** Apple Anımsatıcılar, tek tıkla tamamla
 - **Günün sözü:** 365 söz, bir yıl boyunca tekrar yok; tek tıkla Twitter'da görselli paylaşım
 - **Kişiselleştirme:** İlk açılışta bölüm ve takım seçimi; Ayarlar'dan sıra, açma/kapama, arka plan rengi
-- **Menü çubuğu:** Ayarlar, girişte başlat, çıkış
+- **Otomatik güncelleme:** Yeni sürüm çıkınca panelde ve menü çubuğunda haber verir; "Şimdi güncelle" ile indirir, doğrular, kurar ve yeniden açar (v0.12 ve sonrası)
+- **Menü çubuğu:** Ayarlar, güncellemeleri denetle, girişte başlat, çıkış
 
 ## İndir ve kur
 1. [Releases](../../releases) sayfasından `Centik-x.y.z.dmg` dosyasını indir, aç.
 2. **Çentik**'i **Uygulamalar** klasörüne sürükle.
 3. İlk açılışta macOS uyarı verir (uygulama henüz Apple tarafından notarize edilmedi):
    **Sistem Ayarları → Gizlilik ve Güvenlik → "Yine de Aç"**. Bir kez yeterli.
+4. Sonraki sürümler **kendiliğinden** gelir: panelde yeşil sürüm rozeti çıkınca tıkla, "Şimdi güncelle". (v0.11 ve öncesini kullanıyorsan bir kez elle güncellemen gerekiyor.)
 
 Gereksinim: macOS 14+, Intel ve Apple Silicon (evrensel).
 
@@ -100,6 +102,7 @@ Simgeyi yeniden çizmek için: `swiftc Tools/MakeIcon.swift -o mkicon && ./mkico
 - [x] **v0.8** Maçlar ve canlı skor, pano geçmişi, kişisel piyasa listesi, doğrudan Google Takvim (deneysel), tanıtım sitesi
 - [x] **v0.9** Hava durumu + şemsiye önerisi, konum ve eve kaç dakika
 - [x] **v0.10** Claude Code/Codex durumu, Pomodoro odak, ses göstergesi
+- [x] **v0.12** Uygulama içi otomatik güncelleme
 - [ ] Ajan izin isteğine çentikten İzin Ver / Reddet
 - [ ] **v1.0** Apple Developer imzası + notarization (uyarısız kurulum). Betik hazır: `release.sh`
 - [ ] Canlı maç bildirimi (gol olunca çentikte kısa animasyon)
@@ -117,6 +120,7 @@ Simgeyi yeniden çizmek için: `swiftc Tools/MakeIcon.swift -o mkicon && ./mkico
 | `Shelf.swift` | Dosya rafı |
 | `Prayer.swift` | Namaz vakitleri (Aladhan API, Diyanet yöntemi) |
 | `Market.swift` | Piyasa listesi: döviz & altın (truncgil), kripto (CoinGecko), hisse (Yahoo) |
+| `Updater.swift` | Uygulama içi güncelleme (GitHub sürümleri) |
 | `StatusMenu.swift` | Menü çubuğu simgesi, girişte başlat |
 | `Quotes.swift` | Günün sözü listesi, paylaşım görseli |
 | `Football.swift` | Takım seçimi, maç programı, canlı skor (ESPN) |

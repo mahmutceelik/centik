@@ -189,6 +189,8 @@ struct SettingsView: View {
                 .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
             }
 
+            if nativeControls { UpdateSettings() }
+
             VStack(alignment: .leading, spacing: 8) {
                 Text("Takımım").font(.headline)
                 HStack(spacing: 10) {

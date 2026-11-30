@@ -6,6 +6,7 @@ import ServiceManagement
 final class StatusMenu: NSObject, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let loginItem = NSMenuItem(title: "Girişte Başlat", action: #selector(toggleLogin), keyEquivalent: "")
+    private let updateItem = NSMenuItem(title: "Güncellemeleri Denetle…", action: #selector(update), keyEquivalent: "")
 
     override init() {
         super.init()
@@ -19,6 +20,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         let title = NSMenuItem(title: "Çentik \(version)", action: nil, keyEquivalent: "")
         title.isEnabled = false
         menu.addItem(title)
+        menu.addItem(.separator())
+        updateItem.target = self
+        menu.addItem(updateItem)
         menu.addItem(.separator())
         let settings = NSMenuItem(title: "Ayarlar…", action: #selector(openSettings), keyEquivalent: ",")
         settings.target = self
@@ -42,7 +46,23 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         try? SMAppService.mainApp.register()
     }
 
+    @objc private func update() {
+        let u = Updater.shared
+        if u.available != nil { u.promptAndInstall(); return }
+        Task { @MainActor in
+            if await u.check() != nil { u.promptAndInstall() }
+            else {
+                let a = NSAlert()
+                a.messageText = "Çentik güncel ✓"
+                a.informativeText = "Kullandığın sürüm (\(u.current)) en yenisi."
+                NSApp.activate(ignoringOtherApps: true); a.runModal()
+            }
+        }
+    }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
+        if let r = Updater.shared.available { updateItem.title = "⬆︎ Çentik \(r.version)'a güncelle…" }
+        else { updateItem.title = "Güncellemeleri Denetle…" }
         switch SMAppService.mainApp.status {
         case .enabled: loginItem.state = .on; loginItem.title = "Girişte Başlat"
         case .requiresApproval: loginItem.state = .mixed; loginItem.title = "Girişte Başlat (onay bekliyor…)"

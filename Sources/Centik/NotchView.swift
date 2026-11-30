@@ -143,6 +143,7 @@ struct NotchView: View {
                 .help(tab.title)
             }
             Spacer()
+            UpdateBadge()
             Text(Date.now, format: .dateTime.day().month(.abbreviated).weekday(.abbreviated).locale(Locale(identifier: "tr_TR")))
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(.white.opacity(0.5))

@@ -19,6 +19,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let demoMode = CommandLine.arguments.contains("--demo")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Geliştirici testi: güncellemeyi (CENTIK_UPDATE_FEED ile) sormadan kur
+        if CommandLine.arguments.contains("--test-update") {
+            Task { @MainActor in
+                let u = Updater.shared
+                guard let r = await u.check() else { print("güncelleme yok, durum:", u.state); exit(0) }
+                print("bulundu:", r.version, "→ kuruluyor")
+                await u.install()
+                print("durum:", u.state); exit(1)
+            }
+            return
+        }
         // Geliştirici testi: hook kurulumunu verilen kopya dosyada dene
         if CommandLine.arguments.contains("--test-hooks") {
             do {
@@ -38,6 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Demo.run(state: state, screen: targetScreen) { [weak self] open in self?.setOpen(open) }
             return
         }
+        Updater.shared.startSchedule()
         state.volume.start()
         state.agents.start()
         statusMenu = StatusMenu()

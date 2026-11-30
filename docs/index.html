@@ -46,9 +46,16 @@
   .btn.ghost { background: rgba(255,255,255,.08); border: 1px solid var(--line); }
   .req { margin-top: 12px; font-size: 13px; color: var(--mute); }
 
-  .video { margin: 48px auto 0; max-width: 880px; border-radius: 18px; overflow: hidden;
-           border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
-  .video video { display: block; width: 100%; height: auto; }
+  .video { position: relative; margin: 48px auto 0; max-width: 600px; border-radius: 22px; overflow: hidden;
+           border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.5); aspect-ratio: 1 / 1; background: #000; }
+  .video video { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .sound { position: absolute; right: 16px; bottom: 16px; display: inline-flex; align-items: center; gap: 8px;
+           padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); cursor: pointer;
+           background: rgba(10,10,30,.65); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+           color: #fff; font: 600 15px/1 -apple-system, BlinkMacSystemFont, sans-serif; transition: opacity .3s, transform .15s; }
+  .sound:hover { transform: translateY(-1px); }
+  .sound.hidden { opacity: 0; pointer-events: none; }
+  .video-note { margin-top: 12px; font-size: 13px; color: var(--mute); }
 
   section { padding: 88px 0 0; }
   h2 { font-size: clamp(30px, 4vw, 40px); letter-spacing: -.01em; line-height: 1.15; }
@@ -112,8 +119,11 @@
     </div>
     <p class="req">macOS 14 veya üstü · en iyi deneyim çentikli MacBook'larda</p>
     <div class="video">
-      <video src="site/demo.mp4" autoplay muted loop playsinline poster="site/muzik.png"></video>
+      <video id="reklam" src="site/centik-reklam.mp4" autoplay muted loop playsinline preload="metadata"
+             poster="site/reklam-kapak.jpg" aria-label="Çentik tanıtım videosu"></video>
+      <button class="sound" id="sesAc" type="button" aria-label="Videoyu sesli izle">🔊 Sesi aç</button>
     </div>
+    <p class="video-note">42 saniyede bütün özellikler — her birinin kendi sesi var.</p>
   </header>
 
   <section id="ozellikler">
@@ -236,5 +246,16 @@
     <span>Claude ile geliştirildi · <a href="https://github.com/cshariq/Sapphire">Sapphire</a>'dan ilham alındı</span>
   </footer>
 </div>
+<script>
+  // Tarayıcılar sesli otomatik oynatmaya izin vermez: önce sessiz başlar, düğmeyle sesli baştan oynar
+  (function () {
+    var v = document.getElementById("reklam"), b = document.getElementById("sesAc");
+    b.addEventListener("click", function () {
+      v.muted = false; v.currentTime = 0; v.controls = true; v.play();
+      b.classList.add("hidden");
+    });
+    v.addEventListener("volumechange", function () { b.classList.toggle("hidden", !v.muted); });
+  })();
+</script>
 </body>
 </html>

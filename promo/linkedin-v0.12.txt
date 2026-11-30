@@ -1,0 +1,16 @@
+Çentik v0.12.0 yayında! 🎉 İlk paylaşımdan bu yana hafta sonu projeme eklediklerim:
+
+✨ Yapay zekâ: Claude Code ve Codex ne yapıyor, onay mı bekliyor, bitti mi; artık çentikten görüyorum. 5 saatlik kullanımım da orada.
+⏱ Odak: Pomodoro sayacı çentikte
+🌦 Hava: Şemsiye alayım mı almayayım mı, o söylüyor
+🚗 Yol: Eve kaç dakika, trafikle birlikte
+⚽ Maçlar: Takımımın fikstürü ve canlı skor
+📋 Pano geçmişi ve 📈 kendi piyasa listem
+🔄 Bir de artık kendi kendini güncelliyor
+
+Sesi açın ve Çentik reklamı sizlerle :)
+
+Ücretsiz, Türkçe, açık kaynak 👇
+https://mahmutceelik.github.io/centik/
+
+#macOS #AçıkKaynak #SwiftUI #YapayZeka #ClaudeCode

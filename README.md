@@ -7,9 +7,9 @@ MacBook'unun çentiğini (notch) işe yarar bir panele çeviren, **baştan sona 
 **🌐 Tanıtım sitesi: [mahmutceelik.github.io/centik](https://mahmutceelik.github.io/centik/)** · **Beğendiysen ⭐ vererek destek ol** — daha çok kişinin bulmasını sağlar.
 Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 
-[![▶️ Demo videosunu izle (26 sn)](docs/muzik.png)](https://github.com/mahmutceelik/centik/releases/download/v0.7.0/demo.mp4)
+[![▶️ Tanıtım videosunu izle (42 sn)](docs/site/reklam-kapak.jpg)](https://mahmutceelik.github.io/centik/site/centik-reklam.mp4)
 
-**[▶️ Demo videosunu izle (26 sn)](https://github.com/mahmutceelik/centik/releases/download/v0.7.0/demo.mp4)**
+**[▶️ Tanıtım videosunu izle (42 sn, sesli)](https://mahmutceelik.github.io/centik/site/centik-reklam.mp4)** · [Sitede izle](https://mahmutceelik.github.io/centik/)
 
 ![Kapalı hal: müzik çalarken](docs/kapali.png)
 ![Kapalı hal: vakte 12 dakika kala](docs/kapali-vakit.png)

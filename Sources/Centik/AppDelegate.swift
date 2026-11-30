@@ -19,6 +19,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let demoMode = CommandLine.arguments.contains("--demo")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Tanıtım videosu üret
+        if let i = CommandLine.arguments.firstIndex(of: "--promo"), i + 1 < CommandLine.arguments.count {
+            let out = URL(fileURLWithPath: CommandLine.arguments[i + 1])
+            Task { @MainActor in await Promo.run(out: out); exit(0) }
+            return
+        }
         // Geliştirici testi: güncellemeyi (CENTIK_UPDATE_FEED ile) sormadan kur
         if CommandLine.arguments.contains("--test-update") {
             Task { @MainActor in

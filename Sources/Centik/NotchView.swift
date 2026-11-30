@@ -31,15 +31,20 @@ struct NotchView: View {
     @EnvironmentObject var state: NotchState
 
     var body: some View {
-        let open = state.isOpen
-        let size = open ? state.openSize : state.closedSize
-        let topR: CGFloat = open ? 14 : 6
+        // Tanıtım videosu kare kare çizerken ara değerler için openProgress kullanılır (0 kapalı, 1 açık)
+        let p = state.openProgress ?? (state.isOpen ? 1 : 0)
+        let open = p >= 0.5
+        let closed = state.closedSize, full = state.openSize
+        let size = CGSize(width: closed.width + (full.width - closed.width) * p,
+                          height: closed.height + (full.height - closed.height) * p)
+        let topR: CGFloat = 6 + 8 * min(1, max(0, p))
+        let contentAlpha = state.openProgress == nil ? 1 : max(0, min(1, (p - 0.55) / 0.4))
 
         VStack(spacing: 0) {
             ZStack(alignment: .top) {
-                NotchShape(topRadius: topR, bottomRadius: open ? 26 : 10)
+                NotchShape(topRadius: topR, bottomRadius: 10 + 16 * min(1, max(0, p)))
                     .fill(open ? state.prefs.background : Color.black) // kapalıyken donanım çentiğiyle kaynaşsın
-                    .shadow(color: .black.opacity(open ? 0.45 : 0), radius: 12, y: 4)
+                    .shadow(color: .black.opacity(0.45 * min(1, max(0, p))), radius: 12, y: 4)
 
                 if !open, let c = state.closedActivity {
                     closedView(c)
@@ -52,6 +57,7 @@ struct NotchView: View {
                         .padding(.horizontal, topR + 18)
                         .padding(.top, state.notchSize.height + 4)
                         .padding(.bottom, 16)
+                        .opacity(contentAlpha)
                         .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
                 }
             }

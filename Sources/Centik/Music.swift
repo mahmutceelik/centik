@@ -83,7 +83,11 @@ final class MusicController: ObservableObject {
         }
     }
 
+    /// Ekran görüntüsü/video modu: köprüden gelen gerçek veriyi yok say
+    var frozen = false
+
     private func apply(_ o: [String: Any]) {
+        guard !frozen else { return }
         let title = (o["title"] as? String) ?? ""
         guard !title.isEmpty else {
             if now != nil { now = nil; setArtwork(nil) }

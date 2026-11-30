@@ -63,6 +63,8 @@ final class NotchState: ObservableObject {
     @Published var dropTargeted = false
     /// Ekran görüntüsü modu: ImageRenderer'ın çizemediği parçaları kapatır
     var snapshotMode = false
+    /// Tanıtım videosu: panel açılma oranı (nil = normal davranış)
+    var openProgress: CGFloat?
 
     /// Gerçek çentik boyutu (ekrandan hesaplanır)
     var notchSize = CGSize(width: 200, height: 32)

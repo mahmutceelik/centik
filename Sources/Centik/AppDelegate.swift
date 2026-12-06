@@ -27,6 +27,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let d = CommandLine.arguments[j + 1].split(separator: "x").compactMap { Int($0) }
                 if d.count == 2 { Promo.W = d[0]; Promo.H = d[1] }
             }
+            let styles: [(String, Promo.Style)] = [("--tiktok", .tiktok), ("--kurulum", .kurulum), ("--gun", .gun), ("--once-sonra", .onceSonra), ("--manifest", .manifest)]
+            if let s = styles.first(where: { CommandLine.arguments.contains($0.0) }) { Promo.style = s.1; Promo.W = 1080; Promo.H = 1920 }
+            if let k = CommandLine.arguments.firstIndex(of: "--reklam"), k + 1 < CommandLine.arguments.count {
+                Promo.style = .ad; PromoAd.variant = CommandLine.arguments[k + 1]; Promo.W = 1080; Promo.H = 1920
+            }
             Task { @MainActor in await Promo.run(out: out); exit(0) }
             return
         }

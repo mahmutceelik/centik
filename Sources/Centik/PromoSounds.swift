@@ -271,6 +271,84 @@ enum PromoSounds {
         normalize(&o, peak: 0.75); return o
     }
 
+    // MARK: Ritim (TikTok sürümü)
+
+    /// Davul: inen sinüs + tık
+    static func kick() -> [Double] {
+        var o = buffer(0.45); var ph = 0.0
+        for i in o.indices {
+            let t = Double(i) / sr
+            let f = 45 + 110 * exp(-t * 28)
+            ph += f / sr
+            o[i] = sin(2 * .pi * ph) * exp(-t * 7) + (t < 0.004 ? noise() * 0.4 : 0)
+        }
+        normalize(&o, peak: 0.95); return o
+    }
+
+    /// Hi-hat: kısa, tiz gürültü
+    static func hat() -> [Double] {
+        var o = buffer(0.08); var hp = Biquad.highpass(7000)
+        for i in o.indices { let t = Double(i) / sr; o[i] = hp.run(noise()) * exp(-t * 60) }
+        normalize(&o, peak: 0.5); return o
+    }
+
+    /// El çırpma
+    static func clap() -> [Double] {
+        var o = buffer(0.25); var bp = Biquad.bandpass(1500, q: 0.9)
+        for i in o.indices {
+            let t = Double(i) / sr
+            let env = t < 0.03 ? (0.6 + 0.4 * sin(t * 700)) * exp(-t * 30) : exp(-t * 18) * 0.7
+            o[i] = bp.run(noise()) * env
+        }
+        normalize(&o, peak: 0.7); return o
+    }
+
+    /// Geçiş "vuuş"u: yükselen süzgeçli gürültü
+    static func whoosh() -> [Double] {
+        let d = 0.32; var o = buffer(d); var y = 0.0
+        for i in o.indices {
+            let t = Double(i) / sr, k = t / d
+            let a = 1 - exp(-2 * .pi * (300 + 6000 * k * k) / sr)   // kesim frekansı yükselir
+            y += a * (noise() - y)
+            o[i] = y * sin(.pi * k) * sin(.pi * k)
+        }
+        var hp = Biquad.highpass(250)
+        for i in o.indices { o[i] = hp.run(o[i]) }
+        normalize(&o, peak: 0.6); return o
+    }
+
+    /// Fare tıkı
+    static func click() -> [Double] {
+        var o = buffer(0.05); var bp = Biquad.bandpass(3200, q: 2)
+        for i in o.indices { let t = Double(i) / sr; o[i] = bp.run(noise()) * exp(-t * 160) + sin(2 * .pi * 1800 * t) * exp(-t * 220) * 0.4 }
+        normalize(&o, peak: 0.7); return o
+    }
+
+    /// Bas notası (saw + alçak geçiren), ör. "bass:55"
+    static func bass(_ f: Double) -> [Double] {
+        var o = buffer(0.9); var lp = Biquad.lowpass(380, q: 0.9); var ph = 0.0
+        for i in o.indices {
+            let t = Double(i) / sr
+            ph += f / sr
+            let v = saw(ph) * 0.6 + sin(2 * .pi * ph) * 0.6
+            o[i] = lp.run(v) * min(1, t / 0.01) * exp(-t * 2.2)
+        }
+        normalize(&o, peak: 0.8); return o
+    }
+
+    /// Akor pedi (üç ton), ör. "pad:220,261.6,329.6"
+    static func pad(_ fs: [Double]) -> [Double] {
+        var o = buffer(1.9)
+        for f in fs {
+            for i in o.indices {
+                let t = Double(i) / sr
+                let env = min(1, t / 0.05) * exp(-t * 1.4)
+                o[i] += (sin(2 * .pi * f * t) + 0.3 * sin(2 * .pi * f * 2 * t) + 0.15 * sin(2 * .pi * f * 1.003 * t)) * env
+            }
+        }
+        normalize(&o, peak: 0.5); return o
+    }
+
     // MARK: Dosyaya yaz
 
     static func write(_ samples: [Double], to url: URL) throws {
@@ -303,7 +381,15 @@ enum PromoSounds {
         case "bell": return bell()
         case "bowl": return bowl()
         case "swell": return swell()
-        default: return nil
+        case "kick": return kick()
+        case "hat": return hat()
+        case "clap": return clap()
+        case "whoosh": return whoosh()
+        case "click": return click()
+        default:
+            if name.hasPrefix("bass:"), let f = Double(name.dropFirst(5)) { return bass(f) }
+            if name.hasPrefix("pad:") { return pad(name.dropFirst(4).split(separator: ",").compactMap { Double($0) }) }
+            return nil
         }
     }
 

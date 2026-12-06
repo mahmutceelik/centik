@@ -7,6 +7,12 @@ import SwiftUI
 @MainActor
 enum Promo {
     static var W = 1080, H = 1350
+    /// Video türü. Dikey TikTok sürümleri (1080×1920):
+    /// `--tiktok` "yapabildiği 7 şey" (PromoTikTok.swift), `--kurulum` adım adım kurulum (PromoInstall.swift),
+    /// `--gun` "çentiğimle bir günüm" (PromoDay.swift), `--reklam a|b|c` ~10 sn reklam videoları (PromoAd.swift),
+    /// `--once-sonra` bölünmüş ekran (PromoVS.swift), `--manifest` trend videosu (PromoMF.swift)
+    enum Style { case reklam, tiktok, kurulum, gun, ad, onceSonra, manifest }
+    static var style = Style.reklam
     static let fps = 60
 
     enum ClosedDemo { case music, agent, rain, prayer, match }
@@ -155,7 +161,16 @@ enum Promo {
         try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         let masterURL = tmp.appendingPathComponent("karisim.m4a")
         try? FileManager.default.removeItem(at: masterURL)
-        do { try PromoSounds.write(PromoSounds.mixdown(duration: duration, cues: sounds), to: masterURL); print("ses karışımı hazır") }
+        let (duration, cues): (Double, [(Double, String, Float)]) = switch style {
+        case .reklam: (self.duration, sounds)
+        case .tiktok: (PromoTT.duration, PromoTT.sounds)
+        case .kurulum: (PromoInstall.duration, PromoInstall.sounds)
+        case .gun: (PromoDay.duration, PromoDay.sounds)
+        case .ad: (PromoAd.duration, PromoAd.sounds)
+        case .onceSonra: (PromoVS.duration, PromoVS.sounds)
+        case .manifest: (PromoMF.duration, PromoMF.sounds)
+        }
+        do { try PromoSounds.write(PromoSounds.mixdown(duration: duration, cues: cues), to: masterURL); print("ses karışımı hazır") }
         catch { print("ses yazılamadı:", error) }
 
         // Görüntü
@@ -179,8 +194,17 @@ enum Promo {
         let icon = NSImage(named: NSImage.applicationIconName) ?? NSImage()
         for f in 0..<total {
             let t = Double(f) / Double(fps)
-            configure(state, at: t)
-            let r = ImageRenderer(content: PromoFrame(t: t, state: state, icon: icon))
+            let view: AnyView
+            switch style {
+            case .reklam: configure(state, at: t); view = AnyView(PromoFrame(t: t, state: state, icon: icon))
+            case .tiktok: PromoTT.configure(state, at: t); view = AnyView(TTFrame(t: t, state: state, icon: icon))
+            case .kurulum: PromoInstall.configure(state, at: t); view = AnyView(InstallFrame(t: t, state: state, icon: icon, prefs: prefs))
+            case .gun: PromoDay.configure(state, at: t); view = AnyView(DayFrame(t: t, state: state, icon: icon))
+            case .ad: PromoAd.configure(state, at: t); view = AnyView(AdFrame(t: t, state: state, icon: icon))
+            case .onceSonra: PromoVS.configure(state, at: t); view = AnyView(VSFrame(t: t, state: state, icon: icon))
+            case .manifest: PromoMF.configure(state, at: t); view = AnyView(MFFrame(t: t, state: state, icon: icon))
+            }
+            let r = ImageRenderer(content: view)
             r.scale = 1
             guard let cg = r.cgImage, let pb = pixelBuffer(cg, pool: adaptor.pixelBufferPool) else { continue }
             while !input.isReadyForMoreMediaData { try? await Task.sleep(nanoseconds: 2_000_000) }
@@ -223,11 +247,16 @@ enum Promo {
             if t >= segsEnd { s.nowPlaying = s.music.now }   // kapanışta müzik dalgası
             return
         }
+        apply(s, tab: seg.tab, local: local)
+    }
+
+    /// Bir sekmenin sahnesindeki demo durumu (`local`: sahnenin başından beri geçen süre)
+    static func apply(_ s: NotchState, tab: NotchTab, local: Double, aiDoneAt: Double = 0.8) {
         let now = Date()
-        switch seg.tab {
+        switch tab {
         case .muzik: s.nowPlaying = s.music.now
         case .ai:
-            let done = local >= 0.8
+            let done = local >= aiDoneAt
             s.agents.setDemo([AgentStore.Session(
                 id: "promo", agent: "Claude Code", project: "centik", state: done ? .done : .working,
                 detail: done ? "Bitti" : "Düzenliyor: NotchView.swift", updated: now,
@@ -305,6 +334,8 @@ struct PromoFrame: View {
 
     private let W = CGFloat(Promo.W), H = CGFloat(Promo.H)
     private let panelScale: CGFloat = 1.5
+    /// Dikey (ör. TikTok 1080×1920) videoda ekranı aşağı al: üstteki uygulama çubuğunun altında kalsın, boşluk dengelensin.
+    private var topInset: CGFloat { max(0, (H - 1350) * 0.6) }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -341,7 +372,7 @@ struct PromoFrame: View {
         }
         .frame(width: W, height: H, alignment: .top)
         .scaleEffect(scale, anchor: .top)
-        .offset(y: 70 * (1 - appear) + 40)
+        .offset(y: 70 * (1 - appear) + 40 + topInset)
         .opacity(appear * (1 - out))
     }
 

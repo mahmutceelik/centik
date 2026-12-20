@@ -15,6 +15,8 @@ cp Support/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 clang -dynamiclib -fobjc-arc -O2 -arch arm64 -arch x86_64 -framework Foundation \
   -o "$APP/Contents/Resources/MediaBridge.dylib" Sources/MediaBridge/MediaBridge.m
 cp Sources/MediaBridge/run.pl "$APP/Contents/Resources/run.pl"
+# iCloud ile eşitlenen klasörlerde Finder bilgisi eklenir; imza bunlara izin vermez
+xattr -cr "$APP"
 codesign --force --sign - "$APP/Contents/Resources/MediaBridge.dylib"
 codesign --force --sign - "$APP"
 echo "Hazır: $PWD/$APP"

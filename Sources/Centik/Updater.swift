@@ -6,7 +6,7 @@ import SwiftUI
 @MainActor
 final class Updater: ObservableObject {
     static let shared = Updater()
-    static let repo = "mahmutceelik/centik"
+    nonisolated static let repo = "mahmutceelik/centik"
 
     struct Release: Equatable {
         let version: String
@@ -20,6 +20,8 @@ final class Updater: ObservableObject {
     @Published private(set) var available: Release?
     @Published private(set) var state: State = .idle
     @Published private(set) var lastCheck: Date?
+    /// Son kurulum hatası; panel rozetinde gösterilir, yeni bir deneme başlayınca temizlenir
+    @Published private(set) var failure: String?
     @Published var autoCheck: Bool { didSet { UserDefaults.standard.set(autoCheck, forKey: "update.auto") } }
 
     private var timer: Timer?
@@ -28,6 +30,21 @@ final class Updater: ObservableObject {
 
     private init() {
         autoCheck = UserDefaults.standard.object(forKey: "update.auto") as? Bool ?? true
+        // Önceki açılışta kurulum başlatıldıysa sonucuna bak: sürüm hâlâ eskiyse kurulum tamamlanamamış
+        let d = UserDefaults.standard
+        if let pending = d.string(forKey: "update.pending") {
+            d.removeObject(forKey: "update.pending")
+            if Self.isNewer(pending, than: current) {
+                fail("Çentik \(pending) kurulamadı, eski sürüm açık kaldı. Ayrıntı: ~/Library/Logs/Centik-update.log")
+            }
+        }
+    }
+
+    static let logPath = NSHomeDirectory() + "/Library/Logs/Centik-update.log"
+
+    private func fail(_ message: String) {
+        state = .failed(message)
+        failure = message
     }
 
     /// Açılıştan kısa süre sonra ve 6 saatte bir kontrol
@@ -66,11 +83,18 @@ final class Updater: ObservableObject {
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         req.setValue("Centik-Updater", forHTTPHeaderField: "User-Agent")
         req.cachePolicy = .reloadIgnoringLocalCacheData
-        guard let (data, _) = try? await URLSession.shared.data(for: req),
-              let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let tag = j["tag_name"] as? String else {
+        var j: [String: Any]
+        if let (data, _) = try? await URLSession.shared.data(for: req),
+           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           json["tag_name"] is String {
+            j = json
+        } else if ProcessInfo.processInfo.environment["CENTIK_UPDATE_FEED"] == nil, let fb = await Self.fallbackRelease() {
+            // API sınırına takıldık (IP başına saatte 60 istek; ortak IP'lerde hızla dolar) → API'siz yol
+            j = fb
+        } else {
             state = .failed("Güncelleme bilgisi alınamadı"); return nil
         }
+        let tag = j["tag_name"] as! String
         lastCheck = Date()
         let version = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
         let assets = j["assets"] as? [[String: Any]] ?? []
@@ -89,13 +113,37 @@ final class Updater: ObservableObject {
         return r
     }
 
+    /// API'ye gerek olmadan son sürümü bulur: github.com/…/releases/latest → …/releases/tag/vX.Y.Z yönlendirmesi.
+    /// API yanıtıyla aynı biçimde sözlük döndürür (sürüm notları olmadan).
+    nonisolated static func fallbackRelease() async -> [String: Any]? {
+        var req = URLRequest(url: URL(string: "https://github.com/\(repo)/releases/latest")!)
+        req.httpMethod = "HEAD"
+        req.setValue("Centik-Updater", forHTTPHeaderField: "User-Agent")
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        guard let (_, resp) = try? await URLSession.shared.data(for: req),
+              let http = resp as? HTTPURLResponse, http.statusCode == 200,
+              let final = http.url, final.path.contains("/releases/tag/") else { return nil }
+        let tag = final.lastPathComponent
+        guard tag.hasPrefix("v"), tag.dropFirst().split(separator: ".").allSatisfy({ Int($0) != nil }) else { return nil }
+        return [
+            "tag_name": tag,
+            "html_url": final.absoluteString,
+            "body": "",
+            "assets": [["name": "Centik.dmg",
+                        "browser_download_url": "https://github.com/\(repo)/releases/download/\(tag)/Centik.dmg"]],
+        ]
+    }
+
     /// Kullanıcıya sor, onay verirse kur
     func promptAndInstall() {
         guard let r = available else { return }
         let alert = NSAlert()
         alert.messageText = "Çentik \(r.version) hazır"
-        alert.informativeText = "Şu anki sürüm: \(current)\n\n\(r.notes.prefix(600))"
-        alert.addButton(withTitle: "Şimdi güncelle")
+        var info = "Şu anki sürüm: \(current)"
+        if let f = failure { info += "\n\n⚠️ Son deneme başarısız oldu: \(f)" }
+        if !r.notes.isEmpty { info += "\n\n\(r.notes.prefix(600))" }
+        alert.informativeText = info
+        alert.addButton(withTitle: failure == nil ? "Şimdi güncelle" : "Tekrar dene")
         alert.addButton(withTitle: "Sonra")
         alert.addButton(withTitle: "Sürüm notları")
         NSApp.activate(ignoringOtherApps: true)
@@ -112,8 +160,9 @@ final class Updater: ObservableObject {
         guard let r = available else { return }
         let target = Bundle.main.bundleURL
         let dir = target.deletingLastPathComponent()
+        failure = nil
         guard FileManager.default.isWritableFile(atPath: dir.path) else {
-            state = .failed("\(dir.path) klasörüne yazılamıyor; yeni sürümü elle indirip kurman gerekiyor.")
+            fail("\(dir.path) klasörüne yazılamıyor; yeni sürümü elle indirip kurman gerekiyor.")
             NSWorkspace.shared.open(r.page); return
         }
         state = .downloading
@@ -123,7 +172,10 @@ final class Updater: ObservableObject {
         do {
             let (tmp, _) = try await URLSession.shared.download(from: r.dmg)
             try FileManager.default.moveItem(at: tmp, to: dmgPath)
-        } catch { state = .failed("İndirilemedi: \(error.localizedDescription)"); return }
+        } catch {
+            try? FileManager.default.removeItem(at: work)
+            fail("İndirilemedi: \(error.localizedDescription)"); return
+        }
 
         state = .installing
         let result: Result<URL, UpdateFailure> = await Task.detached { [current = self.current] in
@@ -157,26 +209,50 @@ final class Updater: ObservableObject {
         }.value
 
         switch result {
-        case .failure(let f): state = .failed(f.message)
+        case .failure(let f): try? FileManager.default.removeItem(at: work); fail(f.message)
         case .success(let staged): relaunch(replacing: target, with: staged)
         }
     }
 
-    /// Uygulama kapandıktan sonra eskisini yenisiyle değiştirip açan küçük betik
+    /// Uygulama kapandıktan sonra eskisini yenisiyle değiştirip açan küçük betik.
+    /// Eskisi önce yedeğe alınır; yenisi yerine konamazsa yedek geri konur ve eski sürüm açılır.
+    /// Her adım ~/Library/Logs/Centik-update.log dosyasına yazılır.
     private func relaunch(replacing target: URL, with staged: URL) {
         let pid = ProcessInfo.processInfo.processIdentifier
         let q = { (s: String) in "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+        let work = staged.deletingLastPathComponent()
+        let backup = work.appendingPathComponent("eski-" + target.lastPathComponent)
         let script = """
-        while kill -0 \(pid) 2>/dev/null; do sleep 0.2; done
-        rm -rf \(q(target.path))
-        mv \(q(staged.path)) \(q(target.path))
-        xattr -dr com.apple.quarantine \(q(target.path)) 2>/dev/null
-        open \(q(target.path))
+        T=\(q(target.path)); N=\(q(staged.path)); B=\(q(backup.path)); W=\(q(work.path))
+        exec >>\(q(Self.logPath)) 2>&1
+        echo "--- $(date '+%Y-%m-%d %H:%M:%S') güncelleme: \(current) → yeni sürüm"
+        i=0; while kill -0 \(pid) 2>/dev/null; do sleep 0.2; i=$((i+1)); [ $i -gt 300 ] && { echo "uygulama kapanmadı, vazgeçildi"; exit 1; }; done
+        rm -rf "$B"
+        if ! mv "$T" "$B"; then
+            echo "eski sürüm yerinden alınamadı; dokunulmadı"; open "$T"; exit 1
+        fi
+        if mv "$N" "$T"; then
+            xattr -dr com.apple.quarantine "$T" 2>/dev/null
+            echo "kuruldu"; open "$T"; rm -rf "$W"
+        else
+            echo "yeni sürüm yerine konamadı; eski sürüm geri yükleniyor"
+            rm -rf "$T"; mv "$B" "$T" && open "$T"
+            exit 1
+        fi
         """
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = ["-c", script]
-        do { try p.run() } catch { state = .failed("Yeniden başlatılamadı"); return }
+        // Kendi oturumunda başlat (setsid): uygulama giriş öğesi olarak açılmışsa da kapanırken betik öldürülmez
+        var attr: posix_spawnattr_t?
+        posix_spawnattr_init(&attr)
+        defer { posix_spawnattr_destroy(&attr) }
+        posix_spawnattr_setflags(&attr, Int16(POSIX_SPAWN_SETSID))
+        let args = ["/bin/sh", "-c", script]
+        var argv: [UnsafeMutablePointer<CChar>?] = args.map { strdup($0) } + [nil]
+        defer { argv.forEach { free($0) } }
+        var child: pid_t = 0
+        guard posix_spawn(&child, "/bin/sh", nil, &attr, &argv, environ) == 0 else {
+            fail("Yeniden başlatılamadı"); return
+        }
+        if let v = available?.version { UserDefaults.standard.set(v, forKey: "update.pending") }
         NSApp.terminate(nil)
     }
 }
@@ -190,18 +266,24 @@ struct UpdateBadge: View {
     @ObservedObject var updater = Updater.shared
     var body: some View {
         if let r = updater.available {
+            let busy = updater.state == .downloading || updater.state == .installing
+            let failed = updater.failure != nil && !busy
+            let tint: Color = failed ? .orange : .green
             Button { updater.promptAndInstall() } label: {
                 HStack(spacing: 4) {
-                    Image(systemName: updater.state == .downloading || updater.state == .installing ? "arrow.down.circle" : "arrow.up.circle.fill")
-                    Text(updater.state == .downloading ? "İndiriliyor…" : updater.state == .installing ? "Kuruluyor…" : r.version)
+                    Image(systemName: busy ? "arrow.down.circle" : failed ? "exclamationmark.triangle.fill" : "arrow.up.circle.fill")
+                    Text(updater.state == .downloading ? "İndiriliyor…" : updater.state == .installing ? "Kuruluyor…"
+                         : failed ? "Güncellenemedi" : r.version)
                 }
                 .font(.system(size: 10, weight: .bold))
                 .padding(.horizontal, 7).padding(.vertical, 3)
-                .background(Capsule().fill(Color.green.opacity(0.25)))
-                .foregroundStyle(.green)
+                .background(Capsule().fill(tint.opacity(0.25)))
+                .foregroundStyle(tint)
             }
             .buttonStyle(.plain)
-            .help("Yeni sürüm: Çentik \(r.version) — güncellemek için tıkla")
+            .disabled(busy)
+            .help(failed ? "Çentik \(r.version) kurulamadı: \(updater.failure ?? "") — tekrar denemek için tıkla"
+                         : "Yeni sürüm: Çentik \(r.version) — güncellemek için tıkla")
         }
     }
 }
@@ -227,7 +309,7 @@ struct UpdateSettings: View {
                     .contentShape(Rectangle())
             }.buttonStyle(.plain)
             switch updater.state {
-            case .failed(let m): Text(m).font(.caption).foregroundStyle(.red)
+            case .failed(let m): Text(m).font(.caption).foregroundStyle(.red).textSelection(.enabled)
             case .downloading: Text("İndiriliyor…").font(.caption).foregroundStyle(.secondary)
             case .installing: Text("Kuruluyor, Çentik birazdan yeniden açılacak…").font(.caption).foregroundStyle(.secondary)
             default:

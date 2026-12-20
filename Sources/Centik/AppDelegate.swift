@@ -53,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if CommandLine.arguments.contains("--test-update") {
             Task { @MainActor in
                 let u = Updater.shared
+                if let f = u.failure { print("önceki kurulum:", f) }
                 guard let r = await u.check() else { print("güncelleme yok, durum:", u.state); exit(0) }
                 print("bulundu:", r.version, "→ kuruluyor")
                 await u.install()

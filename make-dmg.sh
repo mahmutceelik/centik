@@ -4,11 +4,14 @@ set -e
 cd "$(dirname "$0")"
 [[ -n "$SKIP_BUILD" ]] || ./build.sh
 VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Support/Info.plist)
-STAGE="build/dmg"
+# Masaüstü iCloud ile eşitlenirse pakete Finder bilgisi eklenir ve imza doğrulaması bozulur;
+# bu yüzden hazırlık geçici klasörde, genişletilmiş öznitelikler olmadan yapılır
+STAGE="$(mktemp -d -t centik-dmg)"
 DMG="build/Centik-$VERSION.dmg"
 rm -rf "$STAGE" "$DMG"
 mkdir -p "$STAGE"
-cp -R "build/Çentik.app" "$STAGE/"
+ditto --norsrc --noextattr "build/Çentik.app" "$STAGE/Çentik.app"
+codesign --verify --deep --strict "$STAGE/Çentik.app"
 ln -s /Applications "$STAGE/Uygulamalar"
 cat > "$STAGE/Kurulum - Önce Oku.txt" <<'TXT'
 ÇENTİK — KURULUM

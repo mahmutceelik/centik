@@ -22,9 +22,17 @@ for r in refs:
     u = urlsplit(r)
     if u.scheme or u.netloc:
         continue
-    if u.path and not (page.parent / unquote(u.path)).exists():
+    if u.path.startswith("/"):
+        # Site GitHub Pages'te /centik/ altında; kökten başlayan yol orada kırılır
+        bad.append(f"kökten başlayan yol, göreli yaz: {r}")
+        continue
+    target = page.parent / unquote(u.path) if u.path else page
+    if not target.exists():
         bad.append(f"dosya yok: {r}")
-    elif not u.path and u.fragment and u.fragment not in ids:
+        continue
+    ayni = target.resolve() in (page.resolve(), page.parent.resolve())
+    bolum = unquote(u.fragment)
+    if ayni and bolum and bolum != "top" and bolum not in ids:
         bad.append(f"bölüm yok: {r}")
 print(f"{len(refs)} bağlantı denetlendi, {len(bad)} sorun")
 for b in bad:

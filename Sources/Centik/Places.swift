@@ -92,11 +92,11 @@ final class PlacesStore: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
 
     nonisolated func locationManager(_ m: CLLocationManager, didFailWithError error: Error) {
-        MainActor.assumeIsolated { if location == nil { status = "Konum alınamadı" } }
+        MainActor.assumeIsolated { if location == nil { status = L("Konum alınamadı", "Couldn't get your location") } }
     }
 
     private func reverse(_ loc: CLLocation) {
-        geocoder.reverseGeocodeLocation(loc, preferredLocale: Locale(identifier: "tr_TR")) { [weak self] marks, _ in
+        geocoder.reverseGeocodeLocation(loc, preferredLocale: Lang.locale) { [weak self] marks, _ in
             guard let p = marks?.first else { return }
             let parts = [p.subLocality ?? p.subAdministrativeArea, p.administrativeArea ?? p.locality].compactMap { $0 }
             let text = parts.isEmpty ? (p.name ?? "") : parts.joined(separator: ", ")
@@ -124,23 +124,23 @@ final class PlacesStore: NSObject, ObservableObject, CLLocationManagerDelegate {
     func add(name: String, address: String) async {
         let n = name.trimmingCharacters(in: .whitespaces), a = address.trimmingCharacters(in: .whitespaces)
         guard !n.isEmpty, !a.isEmpty else { return }
-        status = "Adres aranıyor…"
-        guard let mark = try? await geocoder.geocodeAddressString(a, in: nil, preferredLocale: Locale(identifier: "tr_TR")).first,
-              let c = mark.location?.coordinate else { status = "Adres bulunamadı, daha ayrıntılı yazmayı dene"; return }
+        status = L("Adres aranıyor…", "Looking up the address…")
+        guard let mark = try? await geocoder.geocodeAddressString(a, in: nil, preferredLocale: Lang.locale).first,
+              let c = mark.location?.coordinate else { status = L("Adres bulunamadı, daha ayrıntılı yazmayı dene", "Address not found, try adding more detail"); return }
         let found = [mark.name, mark.subLocality, mark.administrativeArea].compactMap { $0 }.joined(separator: ", ")
         places.removeAll { $0.name.lowercased() == n.lowercased() }
         places.append(SavedPlace(name: n, address: found.isEmpty ? a : found, lat: c.latitude, lon: c.longitude))
-        status = "\(n) kaydedildi"
+        status = L("\(n) kaydedildi", "\(n) saved")
         lastETA = nil; refreshIfNeeded()
     }
 
     /// Şu anki konumu kaydet ("Evdeyim, burayı Ev olarak kaydet")
     func addCurrent(name: String) {
         let n = name.trimmingCharacters(in: .whitespaces)
-        guard !n.isEmpty, let loc = location else { status = "Önce konum izni ver"; return }
+        guard !n.isEmpty, let loc = location else { status = L("Önce konum izni ver", "Allow location access first"); return }
         places.removeAll { $0.name.lowercased() == n.lowercased() }
-        places.append(SavedPlace(name: n, address: here ?? "Şu anki konum", lat: loc.coordinate.latitude, lon: loc.coordinate.longitude))
-        status = "\(n) kaydedildi"
+        places.append(SavedPlace(name: n, address: here ?? L("Şu anki konum", "Current location"), lat: loc.coordinate.latitude, lon: loc.coordinate.longitude))
+        status = L("\(n) kaydedildi", "\(n) saved")
         Task { await updateETAs() }
     }
 
@@ -162,10 +162,10 @@ final class PlacesStore: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     static func icon(for name: String) -> String {
         let n = name.lowercased(with: Locale(identifier: "tr_TR"))
-        if n.contains("ev") { return "house.fill" }
-        if n.contains("iş") || n.contains("is") || n.contains("ofis") { return "briefcase.fill" }
-        if n.contains("okul") || n.contains("kampüs") { return "graduationcap.fill" }
-        if n.contains("spor") { return "figure.run" }
+        if n == "ev" || n.hasPrefix("ev ") || n.contains(" ev") || n.contains("evi") || n.contains("home") { return "house.fill" }
+        if n.contains("iş") || n.contains("is") || n.contains("ofis") || n.contains("work") || n.contains("office") { return "briefcase.fill" }
+        if n.contains("okul") || n.contains("kampüs") || n.contains("school") || n.contains("campus") { return "graduationcap.fill" }
+        if n.contains("spor") || n.contains("gym") { return "figure.run" }
         return "mappin.circle.fill"
     }
 }
@@ -181,14 +181,14 @@ struct PlacesWidget: View {
             HStack(spacing: 14) {
                 Image(systemName: "location.circle").font(.system(size: 28)).foregroundStyle(.white.opacity(0.6))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Eve kaç dakika?").font(.system(size: 13, weight: .semibold))
+                    Text(L("Eve kaç dakika?", "How far is home?")).font(.system(size: 13, weight: .semibold))
                     Text(store.access == .denied
-                         ? "Konum izni kapalı. Sistem Ayarları > Gizlilik > Konum Servisleri'nden Çentik'i aç."
-                         : "Konumunu kullanırsak Ev, İş gibi yerlerine araçla kaç dakika olduğunu trafikle birlikte gösteririz. Konumun Mac'inden yalnızca Apple Haritalar'a gider.")
+                         ? L("Konum izni kapalı. Sistem Ayarları > Gizlilik > Konum Servisleri'nden Çentik'i aç.", "Location access is off. Turn Çentik on in System Settings > Privacy > Location Services.")
+                         : L("Konumunu kullanırsak Ev, İş gibi yerlerine araçla kaç dakika olduğunu trafikle birlikte gösteririz. Konumun Mac'inden yalnızca Apple Haritalar'a gider.", "With your location we can show driving times, traffic included, to places like Home and Work. It is only sent to Apple Maps."))
                         .font(.system(size: 11)).foregroundStyle(.white.opacity(0.55)).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
-                Button(store.access == .denied ? "Ayarları Aç" : "İzin Ver") {
+                Button(store.access == .denied ? L("Ayarları Aç", "Open Settings") : L("İzin Ver", "Allow")) {
                     if store.access == .denied {
                         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices")!)
                     } else { store.requestAccess() }
@@ -204,11 +204,11 @@ struct PlacesWidget: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
                     Image(systemName: "location.fill").font(.system(size: 11)).foregroundStyle(Color(red: 0.45, green: 0.7, blue: 1))
-                    Text("Şu an: ").font(.system(size: 12)).foregroundStyle(.white.opacity(0.55))
-                        + Text(store.here ?? "Konum alınıyor…").font(.system(size: 12, weight: .semibold))
+                    Text(L("Şu an: ", "Now: ")).font(.system(size: 12)).foregroundStyle(.white.opacity(0.55))
+                        + Text(store.here ?? L("Konum alınıyor…", "Getting location…")).font(.system(size: 12, weight: .semibold))
                     Spacer()
                     Button { PlacesWindow.show() } label: {
-                        Label("Yerlerim", systemImage: "plus.circle").font(.system(size: 10, weight: .medium))
+                        Label(L("Yerlerim", "My places"), systemImage: "plus.circle").font(.system(size: 10, weight: .medium))
                     }
                     .buttonStyle(.plain).foregroundStyle(.white.opacity(0.5))
                 }
@@ -216,7 +216,7 @@ struct PlacesWidget: View {
                     Button { PlacesWindow.show() } label: {
                         HStack {
                             Image(systemName: "house.fill")
-                            Text("Ev adresini ekle, eve kaç dakika olduğunu görelim").font(.system(size: 12, weight: .medium))
+                            Text(L("Ev adresini ekle, eve kaç dakika olduğunu görelim", "Add your home address to see how far it is")).font(.system(size: 12, weight: .medium))
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(0.2), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
@@ -244,12 +244,12 @@ struct PlacesWidget: View {
                         Text(p.name).font(.system(size: 13, weight: .bold))
                         if let e = eta {
                             Text(Self.duration(e.minutes)).font(.system(size: 15, weight: .semibold).monospacedDigit())
-                            Text("araçla").font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
+                            Text(L("araçla", "by car")).font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
                         } else {
-                            Text("hesaplanıyor…").font(.system(size: 11)).foregroundStyle(.white.opacity(0.45))
+                            Text(L("hesaplanıyor…", "calculating…")).font(.system(size: 11)).foregroundStyle(.white.opacity(0.45))
                         }
                     }
-                    Text(eta.map { "\($0.km.formatted(.number.precision(.fractionLength(0...1)).locale(Locale(identifier: "tr_TR")))) km · trafik dahil" } ?? p.address)
+                    Text(eta.map { L("\($0.km.formatted(.number.precision(.fractionLength(0...1)).locale(Lang.locale))) km · trafik dahil", "\($0.km.formatted(.number.precision(.fractionLength(0...1)).locale(Lang.locale))) km · with traffic") } ?? p.address)
                         .font(.system(size: 10)).foregroundStyle(.white.opacity(0.45)).lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -260,17 +260,17 @@ struct PlacesWidget: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Apple Haritalar'da yol tarifini aç")
+        .help(L("Apple Haritalar'da yol tarifini aç", "Open directions in Apple Maps"))
     }
 
     static func duration(_ m: Int) -> String {
-        m < 60 ? "\(m) dk" : (m % 60 == 0 ? "\(m / 60) sa" : "\(m / 60) sa \(m % 60) dk")
+        m < 60 ? L("\(m) dk", "\(m) min") : (m % 60 == 0 ? L("\(m / 60) sa", "\(m / 60) h") : L("\(m / 60) sa \(m % 60) dk", "\(m / 60) h \(m % 60) min"))
     }
 }
 
 @MainActor
 final class PlaceForm: ObservableObject {
-    @Published var name = "Ev"
+    @Published var name = L("Ev", "Home")
     @Published var address = ""
 }
 
@@ -282,8 +282,8 @@ struct PlacesEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Yerlerim").font(.system(size: 20, weight: .bold))
-                Text("Ev, İş gibi yerlerini kaydet; çentikte oraya araçla kaç dakika olduğunu gösterelim.").foregroundStyle(.secondary)
+                Text(L("Yerlerim", "My places")).font(.system(size: 20, weight: .bold))
+                Text(L("Ev, İş gibi yerlerini kaydet; çentikte oraya araçla kaç dakika olduğunu gösterelim.", "Save places like Home and Work, and the notch shows how long the drive is.")).foregroundStyle(.secondary)
             }
             if !store.places.isEmpty {
                 VStack(spacing: 0) {
@@ -305,22 +305,22 @@ struct PlacesEditor: View {
                 .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text("Yeni yer").font(.headline)
+                Text(L("Yeni yer", "New place")).font(.headline)
                 HStack {
-                    TextField("Ad (Ev, İş…)", text: $form.name).textFieldStyle(.roundedBorder).frame(width: 130)
-                    TextField("Adres (ör. Çamlık Mah., Çekmeköy, İstanbul)", text: $form.address).textFieldStyle(.roundedBorder)
+                    TextField(L("Ad (Ev, İş…)", "Name (Home, Work…)"), text: $form.name).textFieldStyle(.roundedBorder).frame(width: 130)
+                    TextField(L("Adres (ör. Çamlık Mah., Çekmeköy, İstanbul)", "Address (street, district, city)"), text: $form.address).textFieldStyle(.roundedBorder)
                         .onSubmit { Task { await store.add(name: form.name, address: form.address); form.address = "" } }
                 }
                 HStack {
-                    Button("Adresi kaydet") { Task { await store.add(name: form.name, address: form.address); form.address = "" } }
+                    Button(L("Adresi kaydet", "Save address")) { Task { await store.add(name: form.name, address: form.address); form.address = "" } }
                         .disabled(form.address.trimmingCharacters(in: .whitespaces).isEmpty)
-                    Button("Şu an buradayım, bunu kaydet") { store.addCurrent(name: form.name) }
+                    Button(L("Şu an buradayım, bunu kaydet", "I'm here now, save this")) { store.addCurrent(name: form.name) }
                         .disabled(store.location == nil)
                     Spacer()
                     if let s = store.status { Text(s).font(.caption).foregroundStyle(.secondary) }
                 }
             }
-            Text("Adreslerin yalnızca bu Mac'te saklanır. Süre hesabı için konum ve adres Apple Haritalar'a gönderilir.")
+            Text(L("Adreslerin yalnızca bu Mac'te saklanır. Süre hesabı için konum ve adres Apple Haritalar'a gönderilir.", "Your addresses are stored only on this Mac. Location and address are sent to Apple Maps to work out driving times."))
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(24)

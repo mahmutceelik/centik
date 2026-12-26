@@ -91,7 +91,7 @@ final class ClaudeUsageStore: ObservableObject {
                                cacheWrite: n("cache_creation_input_tokens"), cacheRead: n("cache_read_input_tokens"), messages: 1)
                 let cwd = d["cwd"] as? String ?? ""
                 var project = cwd.isEmpty ? "?" : (cwd as NSString).lastPathComponent
-                if project.hasPrefix("scratch-") || cwd.contains("/scratch-workspaces/") { project = "geçici klasör" }
+                if project.hasPrefix("scratch-") || cwd.contains("/scratch-workspaces/") { project = L("geçici klasör", "temporary folder") }
                 entries.append(Entry(date: date, t: t, session: d["sessionId"] as? String ?? "",
                                      project: project, model: model))
             }
@@ -140,10 +140,10 @@ final class ClaudeUsageStore: ObservableObject {
 
     /// 1234567 → "1,2 Mn", 45678 → "45,7 bin"
     static func compact(_ v: Int) -> String {
-        let tr = Locale(identifier: "tr_TR"), d = Double(v)
-        if d >= 1_000_000_000 { return (d / 1e9).formatted(.number.precision(.fractionLength(1)).locale(tr)) + " Mr" }
-        if d >= 1_000_000 { return (d / 1e6).formatted(.number.precision(.fractionLength(1)).locale(tr)) + " Mn" }
-        if d >= 1_000 { return (d / 1e3).formatted(.number.precision(.fractionLength(d >= 100_000 ? 0 : 1)).locale(tr)) + " bin" }
+        let tr = Lang.locale, d = Double(v)
+        if d >= 1_000_000_000 { return (d / 1e9).formatted(.number.precision(.fractionLength(1)).locale(tr)) + L(" Mr", " B") }
+        if d >= 1_000_000 { return (d / 1e6).formatted(.number.precision(.fractionLength(1)).locale(tr)) + L(" Mn", " M") }
+        if d >= 1_000 { return (d / 1e3).formatted(.number.precision(.fractionLength(d >= 100_000 ? 0 : 1)).locale(tr)) + L(" bin", "K") }
         return "\(v)"
     }
 
@@ -163,28 +163,28 @@ final class ClaudeUsageStore: ObservableObject {
 
 struct ClaudeUsageView: View {
     @ObservedObject var usage: ClaudeUsageStore
-    private let tr = Locale(identifier: "tr_TR")
+    private let tr = Lang.locale
 
     var body: some View {
         if usage.loading {
-            Text("Kullanım hesaplanıyor…").font(.system(size: 12)).foregroundStyle(.white.opacity(0.5))
+            Text(L("Kullanım hesaplanıyor…", "Calculating usage…")).font(.system(size: 12)).foregroundStyle(.white.opacity(0.5))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     windowCard
-                    stat("BUGÜN", ClaudeUsageStore.compact(usage.snap.today.total) + " token",
-                         "\(usage.snap.today.messages) yanıt · \(usage.snap.todaySessions) oturum")
+                    stat(L("BUGÜN", "TODAY"), ClaudeUsageStore.compact(usage.snap.today.total) + " token",
+                         L("\(usage.snap.today.messages) yanıt · \(usage.snap.todaySessions) oturum", "\(usage.snap.today.messages) replies · \(usage.snap.todaySessions) sessions"))
                     weekCard
                 }
                 HStack(spacing: 10) {
                     if let p = usage.snap.topProject {
-                        Label("En çok: \(p) %\(usage.snap.topProjectShare)", systemImage: "folder").lineLimit(1)
+                        Label(L("En çok: \(p) %\(usage.snap.topProjectShare)", "Most: \(p) \(usage.snap.topProjectShare)%"), systemImage: "folder").lineLimit(1)
                     }
                     Label(ClaudeUsageStore.modelName(usage.snap.model), systemImage: "cpu")
-                    Label("Çıktı: " + ClaudeUsageStore.compact(usage.snap.today.output), systemImage: "text.alignleft")
+                    Label(L("Çıktı: ", "Output: ") + ClaudeUsageStore.compact(usage.snap.today.output), systemImage: "text.alignleft")
                     Spacer()
-                    Text("Plan limiti %'si için Claude'da /usage").foregroundStyle(.white.opacity(0.35))
+                    Text(L("Plan limiti %'si için Claude'da /usage", "For plan limit %, use /usage in Claude")).foregroundStyle(.white.opacity(0.35))
                 }
                 .font(.system(size: 10)).foregroundStyle(.white.opacity(0.55))
             }
@@ -196,8 +196,8 @@ struct ClaudeUsageView: View {
         let left = usage.windowEnd.map { max(0, $0.timeIntervalSinceNow) } ?? 0
         let progress = active ? 1 - left / (5 * 3600) : 0
         return VStack(alignment: .leading, spacing: 4) {
-            Text("5 SAATLİK PENCERE").font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.5))
-            Text(active ? ClaudeUsageStore.compact(usage.snap.window.total) + " token" : "Pencere kapalı")
+            Text(L("5 SAATLİK PENCERE", "5-HOUR WINDOW")).font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.5))
+            Text(active ? ClaudeUsageStore.compact(usage.snap.window.total) + " token" : L("Pencere kapalı", "No active window"))
                 .font(.system(size: 16, weight: .bold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.8)
             GeometryReader { g in
                 ZStack(alignment: .leading) {
@@ -205,8 +205,8 @@ struct ClaudeUsageView: View {
                     Capsule().fill(claudeColor).frame(width: g.size.width * progress)
                 }
             }.frame(height: 4)
-            Text(active ? "Sıfırlanma \(usage.windowEnd!.formatted(.dateTime.hour().minute().locale(tr))) · \(Self.left(left)) kaldı"
-                        : "İlk mesajınla yeni pencere başlar")
+            Text(active ? L("Sıfırlanma \(usage.windowEnd!.formatted(.dateTime.hour().minute().locale(tr))) · \(Self.left(left)) kaldı", "Resets \(usage.windowEnd!.formatted(.dateTime.hour().minute().locale(tr))) · \(Self.left(left)) left")
+                        : L("İlk mesajınla yeni pencere başlar", "A new window starts with your next message"))
                 .font(.system(size: 10)).foregroundStyle(.white.opacity(0.55)).lineLimit(1)
         }
         .padding(10).frame(maxWidth: .infinity, alignment: .leading)
@@ -229,7 +229,7 @@ struct ClaudeUsageView: View {
         let maxV = max(1, usage.snap.days.map(\.tokens).max() ?? 1)
         let total = usage.snap.days.map(\.tokens).reduce(0, +)
         return VStack(alignment: .leading, spacing: 4) {
-            Text("SON 7 GÜN · " + ClaudeUsageStore.compact(total)).font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.5))
+            Text(L("SON 7 GÜN · ", "LAST 7 DAYS · ") + ClaudeUsageStore.compact(total)).font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.5))
             HStack(alignment: .bottom, spacing: 4) {
                 ForEach(Array(usage.snap.days.enumerated()), id: \.offset) { i, d in
                     VStack(spacing: 2) {
@@ -250,6 +250,6 @@ struct ClaudeUsageView: View {
 
     static func left(_ s: TimeInterval) -> String {
         let m = Int(s / 60)
-        return m >= 60 ? "\(m / 60) sa \(m % 60) dk" : "\(m) dk"
+        return m >= 60 ? L("\(m / 60) sa \(m % 60) dk", "\(m / 60) h \(m % 60) min") : L("\(m) dk", "\(m) min")
     }
 }

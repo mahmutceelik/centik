@@ -1,0 +1,7 @@
+NSAppleEventsUsageDescription = "Çentik talks to Spotify and Music to show and control what's playing.";
+NSCalendarsFullAccessUsageDescription = "Çentik uses your calendar to show today's and tomorrow's events in the notch. Nothing leaves your Mac.";
+NSCalendarsUsageDescription = "Çentik uses your calendar to show your events in the notch.";
+NSRemindersFullAccessUsageDescription = "Çentik uses Reminders to show your to-dos in the notch and mark them as done.";
+NSRemindersUsageDescription = "Çentik uses Reminders to show your to-dos in the notch.";
+NSLocationWhenInUseUsageDescription = "Çentik uses your location to show where you are and the driving time to your saved places. It is only sent to Apple Maps.";
+NSLocationUsageDescription = "Çentik uses your location to show the driving time to your saved places.";

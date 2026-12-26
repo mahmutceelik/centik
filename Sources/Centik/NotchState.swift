@@ -7,18 +7,18 @@ enum NotchTab: String, CaseIterable, Identifiable, Codable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .muzik: return "Müzik"
-        case .ai: return "Yapay Zekâ"
-        case .odak: return "Odak"
-        case .raf: return "Raf"
-        case .vakit: return "Vakit"
-        case .hava: return "Hava"
-        case .yol: return "Yol"
-        case .kur: return "Piyasa"
-        case .takvim: return "Takvim"
-        case .animsatici: return "Anımsatıcı"
-        case .futbol: return "Maçlar"
-        case .pano: return "Pano"
+        case .muzik: return L("Müzik", "Music")
+        case .ai: return L("Yapay Zekâ", "AI")
+        case .odak: return L("Odak", "Focus")
+        case .raf: return L("Raf", "Shelf")
+        case .vakit: return L("Vakit", "Prayer")
+        case .hava: return L("Hava", "Weather")
+        case .yol: return L("Yol", "Travel")
+        case .kur: return L("Piyasa", "Markets")
+        case .takvim: return L("Takvim", "Calendar")
+        case .animsatici: return L("Anımsatıcı", "Reminders")
+        case .futbol: return L("Maçlar", "Matches")
+        case .pano: return L("Pano", "Clipboard")
         }
     }
     var icon: String {
@@ -39,18 +39,18 @@ enum NotchTab: String, CaseIterable, Identifiable, Codable {
     }
     var blurb: String {
         switch self {
-        case .muzik: return "Spotify, Apple Müzik, Chrome, YouTube…"
-        case .ai: return "Claude Code ve Codex ne yapıyor, bitti mi"
-        case .odak: return "Pomodoro odak zamanlayıcısı"
-        case .raf: return "Dosyaları çentiğe bırak, sonra al"
-        case .vakit: return "81 il için namaz vakitleri ve hatırlatma"
-        case .hava: return "Hava durumu ve şemsiye al/alma önerisi"
-        case .yol: return "Neredesin, eve kaç dakika (trafikle)"
-        case .kur: return "Döviz, altın, Bitcoin ve Ethereum"
-        case .takvim: return "Apple ve Google Takvim etkinliklerin"
-        case .animsatici: return "Apple Anımsatıcılar'daki yapılacakların"
-        case .futbol: return "Takımının maçları ve canlı skor"
-        case .pano: return "Kopyaladığın son yazılar"
+        case .muzik: return L("Spotify, Apple Müzik, Chrome, YouTube…", "Spotify, Apple Music, Chrome, YouTube…")
+        case .ai: return L("Claude Code ve Codex ne yapıyor, bitti mi", "What Claude Code and Codex are doing")
+        case .odak: return L("Pomodoro odak zamanlayıcısı", "Pomodoro focus timer")
+        case .raf: return L("Dosyaları çentiğe bırak, sonra al", "Drop files on the notch, grab them later")
+        case .vakit: return L("81 il için namaz vakitleri ve hatırlatma", "Prayer times for Turkish cities")
+        case .hava: return L("Hava durumu ve şemsiye al/alma önerisi", "Forecast and umbrella advice (Türkiye)")
+        case .yol: return L("Neredesin, eve kaç dakika (trafikle)", "Where you are, minutes to home (traffic)")
+        case .kur: return L("Döviz, altın, Bitcoin ve Ethereum", "Currencies, gold, Bitcoin and Ethereum")
+        case .takvim: return L("Apple ve Google Takvim etkinliklerin", "Your Apple and Google Calendar events")
+        case .animsatici: return L("Apple Anımsatıcılar'daki yapılacakların", "Your to-dos from Apple Reminders")
+        case .futbol: return L("Takımının maçları ve canlı skor", "Your team's matches and live scores")
+        case .pano: return L("Kopyaladığın son yazılar", "Text you copied recently")
         }
     }
 }

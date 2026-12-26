@@ -60,14 +60,14 @@ final class AgentStore: ObservableObject {
                 MainActor.assumeIsolated {
                     switch st {
                     case .ready: self?.listening = true
-                    case .failed(let e): self?.listening = false; self?.lastError = "Dinleyici başlatılamadı: \(e)"
+                    case .failed(let e): self?.listening = false; self?.lastError = L("Dinleyici başlatılamadı: \(e)", "Couldn't start the listener: \(e)")
                     default: break
                     }
                 }
             }
             l.start(queue: .main)
             listener = l
-        } catch { lastError = "Dinleyici başlatılamadı: \(error.localizedDescription)" }
+        } catch { lastError = L("Dinleyici başlatılamadı: \(error.localizedDescription)", "Couldn't start the listener: \(error.localizedDescription)") }
         // 'Bitti' rozetinin süresi dolunca görünümü yenile
         cleanup = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.objectWillChange.send() }
@@ -115,14 +115,14 @@ final class AgentStore: ObservableObject {
         let project = cwd.isEmpty ? agent : (cwd as NSString).lastPathComponent
 
         var s = sessions.first { $0.id == sid } ?? Session(id: sid, agent: agent, project: project, state: .working,
-                                                           detail: "Başladı", updated: Date(), steps: [])
+                                                           detail: L("Başladı", "Started"), updated: Date(), steps: [])
         if !cwd.isEmpty { s.project = project }
 
         switch event {
         case "UserPromptSubmit":
             showUsage = false
-            s.state = .working; s.detail = "Düşünüyor…"; s.steps = []
-            add(&s, "Yeni görev", "text.bubble")
+            s.state = .working; s.detail = L("Düşünüyor…", "Thinking…"); s.steps = []
+            add(&s, L("Yeni görev", "New task"), "text.bubble")
         case "PreToolUse":
             let (text, icon) = Self.describe(tool: json["tool_name"] as? String ?? "", input: json["tool_input"] as? [String: Any] ?? [:])
             s.state = .working; s.detail = text
@@ -130,12 +130,12 @@ final class AgentStore: ObservableObject {
         case "Notification":
             let msg = (json["message"] as? String ?? "").lowercased()
             s.state = .waiting
-            s.detail = msg.contains("permission") ? "İzin bekliyor" : msg.contains("waiting") ? "Yanıtını bekliyor" : "Seni bekliyor"
+            s.detail = msg.contains("permission") ? L("İzin bekliyor", "Needs permission") : msg.contains("waiting") ? L("Yanıtını bekliyor", "Waiting for your reply") : L("Seni bekliyor", "Waiting for you")
             add(&s, s.detail, "hand.raised.fill")
             chime("Ping")
         case "Stop", "notify":
-            s.state = .done; s.detail = "Bitti"
-            add(&s, "Tamamlandı", "checkmark.circle.fill")
+            s.state = .done; s.detail = L("Bitti", "Done")
+            add(&s, L("Tamamlandı", "Completed"), "checkmark.circle.fill")
             chime("Glass")
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.usage.refresh() }
         case "SessionEnd":
@@ -163,19 +163,19 @@ final class AgentStore: ObservableObject {
     static func describe(tool: String, input: [String: Any]) -> (String, String) {
         let file = ((input["file_path"] as? String) ?? (input["path"] as? String)).map { ($0 as NSString).lastPathComponent }
         switch tool {
-        case "Read": return ("Okuyor: \(file ?? "dosya")", "doc.text")
-        case "Edit", "MultiEdit": return ("Düzenliyor: \(file ?? "dosya")", "pencil")
-        case "Write": return ("Yazıyor: \(file ?? "dosya")", "square.and.pencil")
-        case "NotebookEdit": return ("Not defteri düzenliyor", "pencil")
+        case "Read": return (L("Okuyor: \(file ?? "dosya")", "Reading: \(file ?? "file")"), "doc.text")
+        case "Edit", "MultiEdit": return (L("Düzenliyor: \(file ?? "dosya")", "Editing: \(file ?? "file")"), "pencil")
+        case "Write": return (L("Yazıyor: \(file ?? "dosya")", "Writing: \(file ?? "file")"), "square.and.pencil")
+        case "NotebookEdit": return (L("Not defteri düzenliyor", "Editing notebook"), "pencil")
         case "Bash":
             let cmd = (input["command"] as? String ?? "").split(separator: "\n").first.map(String.init) ?? ""
-            return ("Komut: \(cmd.prefix(36))", "terminal")
-        case "Grep", "Glob": return ("Kodda arıyor", "magnifyingglass")
-        case "WebFetch", "WebSearch": return ("Web'de arıyor", "globe")
-        case "Task", "Agent": return ("Alt görev çalıştırıyor", "person.2")
-        case "TodoWrite": return ("Plan yapıyor", "checklist")
+            return (L("Komut: \(cmd.prefix(36))", "Command: \(cmd.prefix(36))"), "terminal")
+        case "Grep", "Glob": return (L("Kodda arıyor", "Searching code"), "magnifyingglass")
+        case "WebFetch", "WebSearch": return (L("Web'de arıyor", "Searching the web"), "globe")
+        case "Task", "Agent": return (L("Alt görev çalıştırıyor", "Running a subtask"), "person.2")
+        case "TodoWrite": return (L("Plan yapıyor", "Planning"), "checklist")
         default:
-            return (tool.hasPrefix("mcp__") ? "Araç: \(tool.split(separator: "_").last ?? "")" : "Çalışıyor: \(tool)", "gearshape")
+            return (tool.hasPrefix("mcp__") ? L("Araç: \(tool.split(separator: "_").last ?? "")", "Tool: \(tool.split(separator: "_").last ?? "")") : L("Çalışıyor: \(tool)", "Running: \(tool)"), "gearshape")
         }
     }
 
@@ -213,7 +213,7 @@ enum AgentSetup {
         var root: [String: Any] = [:]
         if let data = try? Data(contentsOf: claudeSettings), !data.isEmpty {
             guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                throw NSError(domain: "Centik", code: 1, userInfo: [NSLocalizedDescriptionKey: "settings.json okunamadı"])
+                throw NSError(domain: "Centik", code: 1, userInfo: [NSLocalizedDescriptionKey: L("settings.json okunamadı", "Couldn't read settings.json")])
             }
             root = obj
             let backup = claudeSettings.appendingPathExtension("centik-yedek")
@@ -267,7 +267,7 @@ enum AgentSetup {
         let text = (try? String(contentsOf: codexConfig, encoding: .utf8)) ?? ""
         if text.contains(marker) { return }
         if text.split(separator: "\n").contains(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("notify") }) {
-            throw NSError(domain: "Centik", code: 2, userInfo: [NSLocalizedDescriptionKey: "config.toml'da zaten bir 'notify' ayarı var; Çentik ona dokunmadı."])
+            throw NSError(domain: "Centik", code: 2, userInfo: [NSLocalizedDescriptionKey: L("config.toml'da zaten bir 'notify' ayarı var; Çentik ona dokunmadı.", "config.toml already has a 'notify' setting; Çentik left it alone.")])
         }
         if !text.isEmpty {
             let backup = codexConfig.appendingPathExtension("centik-yedek")
@@ -288,18 +288,18 @@ enum AgentSetup {
     @MainActor
     static func confirmAndInstall(claude: Bool) -> String {
         let alert = NSAlert()
-        alert.messageText = claude ? "Claude Code'a bağlansın mı?" : "Codex'e bağlansın mı?"
+        alert.messageText = claude ? L("Claude Code'a bağlansın mı?", "Connect to Claude Code?") : L("Codex'e bağlansın mı?", "Connect to Codex?")
         alert.informativeText = claude
-            ? "Çentik, ~/.claude/settings.json dosyasına küçük \"hook\"lar ekleyecek. Bunlar Claude Code'un durumunu (çalışıyor, düzenliyor, onay bekliyor, bitti) yalnızca bu Mac'teki Çentik'e bildirir; Claude'un davranışını değiştirmez. Önce dosyanın yedeği alınır. İstediğin zaman Ayarlar'dan kaldırabilirsin."
-            : "Çentik, ~/.codex/config.toml dosyasına bir \"notify\" satırı ekleyecek; Codex görevini bitirince çentikte haber verir. Önce dosyanın yedeği alınır."
-        alert.addButton(withTitle: "Bağla")
-        alert.addButton(withTitle: "Vazgeç")
+            ? L("Çentik, ~/.claude/settings.json dosyasına küçük \"hook\"lar ekleyecek. Bunlar Claude Code'un durumunu (çalışıyor, düzenliyor, onay bekliyor, bitti) yalnızca bu Mac'teki Çentik'e bildirir; Claude'un davranışını değiştirmez. Önce dosyanın yedeği alınır. İstediğin zaman Ayarlar'dan kaldırabilirsin.", "Çentik will add small \"hooks\" to ~/.claude/settings.json. They report Claude Code's status (working, editing, needs approval, done) only to Çentik on this Mac, and don't change how Claude behaves. The file is backed up first. You can remove them in Settings any time.")
+            : L("Çentik, ~/.codex/config.toml dosyasına bir \"notify\" satırı ekleyecek; Codex görevini bitirince çentikte haber verir. Önce dosyanın yedeği alınır.", "Çentik will add a \"notify\" line to ~/.codex/config.toml, so the notch tells you when Codex finishes. The file is backed up first.")
+        alert.addButton(withTitle: L("Bağla", "Connect"))
+        alert.addButton(withTitle: L("Vazgeç", "Cancel"))
         NSApp.activate(ignoringOtherApps: true)
-        guard alert.runModal() == .alertFirstButtonReturn else { return "Vazgeçildi" }
+        guard alert.runModal() == .alertFirstButtonReturn else { return L("Vazgeçildi", "Cancelled") }
         do {
             if claude { try installClaude() } else { try installCodex() }
-            return claude ? "Claude Code'a bağlandı. Yeni başlattığın oturumlarda görünür." : "Codex'e bağlandı."
-        } catch { return "Bağlanamadı: \(error.localizedDescription)" }
+            return claude ? L("Claude Code'a bağlandı. Yeni başlattığın oturumlarda görünür.", "Connected to Claude Code. It shows up in sessions you start from now on.") : L("Codex'e bağlandı.", "Connected to Codex.")
+        } catch { return L("Bağlanamadı: \(error.localizedDescription)", "Couldn't connect: \(error.localizedDescription)") }
     }
 }
 
@@ -320,7 +320,7 @@ struct AgentsWidget: View {
                 ClaudeUsageView(usage: usage)
                 if store.current != nil {
                     Button { store.showUsage = false } label: {
-                        Label("Canlı duruma dön", systemImage: "sparkles").font(.system(size: 10, weight: .medium))
+                        Label(L("Canlı duruma dön", "Back to live status"), systemImage: "sparkles").font(.system(size: 10, weight: .medium))
                     }.buttonStyle(.plain).foregroundStyle(claudeColor)
                 }
             }
@@ -331,14 +331,14 @@ struct AgentsWidget: View {
             HStack(spacing: 14) {
                 Image(systemName: "sparkles").font(.system(size: 28)).foregroundStyle(claudeColor)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Yapay zekân çalışırken başka işe bak").font(.system(size: 13, weight: .semibold))
-                    Text("Claude Code ya da Codex ne yapıyor, onay mı bekliyor, bitti mi? Çentikte gör, bitince sesle haber alsın.")
+                    Text(L("Yapay zekân çalışırken başka işe bak", "Do something else while your AI works")).font(.system(size: 13, weight: .semibold))
+                    Text(L("Claude Code ya da Codex ne yapıyor, onay mı bekliyor, bitti mi? Çentikte gör, bitince sesle haber alsın.", "See in the notch what Claude Code or Codex is doing, whether it needs approval, and hear a sound when it's done."))
                         .font(.system(size: 11)).foregroundStyle(.white.opacity(0.55)).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
                 VStack(spacing: 6) {
-                    connectButton("Claude Code'a bağla", claude: true)
-                    connectButton("Codex'e bağla", claude: false)
+                    connectButton(L("Claude Code'a bağla", "Connect Claude Code"), claude: true)
+                    connectButton(L("Codex'e bağla", "Connect Codex"), claude: false)
                 }
             }
             .padding(14)
@@ -347,7 +347,7 @@ struct AgentsWidget: View {
         } else {
             VStack(spacing: 6) {
                 Image(systemName: "sparkles").font(.system(size: 24)).foregroundStyle(claudeColor.opacity(0.8))
-                Text("Bağlı. Bir görev başlattığında burada görünecek.").font(.system(size: 13, weight: .medium))
+                Text(L("Bağlı. Bir görev başlattığında burada görünecek.", "Connected. Your next task will show up here.")).font(.system(size: 13, weight: .medium))
                 Text([setup.claude ? "Claude Code" : nil, setup.codex ? "Codex" : nil].compactMap { $0 }.joined(separator: " · "))
                     .font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
             }
@@ -372,16 +372,16 @@ struct AgentsWidget: View {
                     Text(s.agent).font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.6))
                     Text("· \(s.project)").font(.system(size: 11)).foregroundStyle(.white.opacity(0.45)).lineLimit(1)
                 }
-                Text(s.state == .done ? "Bitti ✓" : s.state == .waiting ? s.detail : "Çalışıyor")
+                Text(s.state == .done ? L("Bitti ✓", "Done ✓") : s.state == .waiting ? s.detail : L("Çalışıyor", "Working"))
                     .font(.system(size: 22, weight: .bold)).foregroundStyle(color)
                 if s.state == .working {
                     Text(s.detail).font(.system(size: 12, weight: .medium)).lineLimit(1)
                 }
-                Text("Son hareket: \(s.updated.formatted(.dateTime.hour().minute().second().locale(Locale(identifier: "tr_TR"))))")
+                Text(L("Son hareket: \(s.updated.formatted(.dateTime.hour().minute().second().locale(Lang.locale)))", "Last activity: \(s.updated.formatted(.dateTime.hour().minute().second().locale(Lang.locale)))"))
                     .font(.system(size: 10)).foregroundStyle(.white.opacity(0.4))
                 if setup.claude {
                     Button { store.showUsage = true; usage.refreshIfNeeded() } label: {
-                        Label("Kullanım", systemImage: "chart.bar.fill").font(.system(size: 10, weight: .medium))
+                        Label(L("Kullanım", "Usage"), systemImage: "chart.bar.fill").font(.system(size: 10, weight: .medium))
                     }.buttonStyle(.plain).foregroundStyle(claudeColor)
                 }
             }
@@ -392,7 +392,7 @@ struct AgentsWidget: View {
                         Image(systemName: st.icon).font(.system(size: 10)).frame(width: 14).foregroundStyle(.white.opacity(0.6))
                         Text(st.text).font(.system(size: 11)).lineLimit(1)
                         Spacer(minLength: 0)
-                        Text(st.date.formatted(.dateTime.hour().minute().locale(Locale(identifier: "tr_TR"))))
+                        Text(st.date.formatted(.dateTime.hour().minute().locale(Lang.locale)))
                             .font(.system(size: 9).monospacedDigit()).foregroundStyle(.white.opacity(0.35))
                     }
                 }
@@ -431,10 +431,10 @@ struct AgentActivityView: View {
 
     private var label: String {
         switch session.state {
-        case .done: return "Bitti"
-        case .waiting: return "Onay"
+        case .done: return L("Bitti", "Done")
+        case .waiting: return L("Onay", "Approve")
         case .working:
-            return session.detail.split(separator: ":").first.map(String.init) ?? "Çalışıyor"
+            return session.detail.split(separator: ":").first.map(String.init) ?? L("Çalışıyor", "Working")
         }
     }
 }
@@ -453,7 +453,7 @@ struct AgentSettings: View {
     @ObservedObject var setup = AgentSetupModel.shared
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Yapay zekâ ajanları").font(.headline)
+            Text(L("Yapay zekâ ajanları", "AI agents")).font(.headline)
             row("Claude Code", installed: setup.claude, claude: true)
             row("Codex", installed: setup.codex, claude: false)
             if let s = setup.status { Text(s).font(.caption).foregroundStyle(.secondary) }
@@ -465,13 +465,13 @@ struct AgentSettings: View {
             Text(name)
             Spacer()
             if installed {
-                Button("Bağlantıyı kaldır") {
-                    do { if claude { try AgentSetup.uninstallClaude() } else { try AgentSetup.uninstallCodex() }; setup.status = "\(name) bağlantısı kaldırıldı" }
+                Button(L("Bağlantıyı kaldır", "Disconnect")) {
+                    do { if claude { try AgentSetup.uninstallClaude() } else { try AgentSetup.uninstallCodex() }; setup.status = L("\(name) bağlantısı kaldırıldı", "\(name) disconnected") }
                     catch { setup.status = error.localizedDescription }
                     setup.refresh()
                 }
             } else {
-                Button("Bağla") { setup.status = AgentSetup.confirmAndInstall(claude: claude); setup.refresh() }
+                Button(L("Bağla", "Connect")) { setup.status = AgentSetup.confirmAndInstall(claude: claude); setup.refresh() }
             }
         }
     }

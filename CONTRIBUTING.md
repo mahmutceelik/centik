@@ -20,7 +20,7 @@ build/Çentik.app/Contents/MacOS/Centik --snapshot /tmp/goruntuler
 ```
 
 ## Kurallar
-- Arayüz metinleri **Türkçe**.
+- Arayüz metinleri iki dilde yazılır: `L("Bugün", "Today")`. İngilizceyi `--dil en --snapshot <klasör>` ile kontrol et.
 - `@State` gibi SwiftUI makroları Command Line Tools ile derlenmiyor; durum için `ObservableObject` kullan.
 - Yeni bir veri kaynağı (API) ekliyorsan ücretsiz ve anahtarsız olmasına dikkat et.
 - Pull request'te ne değiştiğini ve nasıl test ettiğini kısaca yaz; arayüz değiştiyse ekran görüntüsü ekle.

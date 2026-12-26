@@ -45,7 +45,7 @@ enum Snapshot {
         state.isOpen = false
         state.nowPlaying = state.music.now
         render(state, to: dir.appendingPathComponent("kapali.png"), height: 60)
-        state.prayerAlert = PrayerAlert(name: "Akşam", minutes: 12)
+        state.prayerAlert = PrayerAlert(name: L("Akşam", "Maghrib"), minutes: 12)
         render(state, to: dir.appendingPathComponent("kapali-vakit.png"), height: 60)
         state.prayerAlert = nil
         state.rainAlert = WeatherStore.RainAlert(prob: 70, hour: Date())

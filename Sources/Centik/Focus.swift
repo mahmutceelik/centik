@@ -69,10 +69,10 @@ final class FocusStore: ObservableObject {
         guard remaining <= 0 else { return }
         if phase == .focus {
             bumpCount()
-            announce("Mola zamanı! ☕️ \(restMinutes) dk")
+            announce(L("Mola zamanı! ☕️ \(restMinutes) dk", "Break time! ☕️ \(restMinutes) min"))
             start(.rest)
         } else {
-            announce("Mola bitti, odaklanma zamanı 🎯")
+            announce(L("Mola bitti, odaklanma zamanı 🎯", "Break's over, time to focus 🎯"))
             stop()
         }
     }
@@ -131,7 +131,7 @@ struct FocusWidget: View {
                 VStack(spacing: 0) {
                     Text(focus.phase == .idle ? String(format: "%02d:00", focus.focusMinutes) : focus.clock)
                         .font(.system(size: 19, weight: .semibold).monospacedDigit())
-                    Text(focus.phase == .rest ? "MOLA" : focus.phase == .focus ? (focus.paused ? "DURAKLADI" : "ODAK") : "HAZIR")
+                    Text(focus.phase == .rest ? L("MOLA", "BREAK") : focus.phase == .focus ? (focus.paused ? L("DURAKLADI", "PAUSED") : L("ODAK", "FOCUS")) : L("HAZIR", "READY"))
                         .font(.system(size: 9, weight: .bold)).foregroundStyle(color)
                 }
             }
@@ -141,19 +141,19 @@ struct FocusWidget: View {
                 if let b = focus.banner {
                     Text(b).font(.system(size: 15, weight: .semibold))
                 } else {
-                    Text(focus.phase == .idle ? "Odaklanmaya hazır mısın?" : focus.phase == .rest ? "Biraz nefes al" : "Odaklan, gerisini çentik bekler")
+                    Text(focus.phase == .idle ? L("Odaklanmaya hazır mısın?", "Ready to focus?") : focus.phase == .rest ? L("Biraz nefes al", "Take a breather") : L("Odaklan, gerisini çentik bekler", "Focus, the notch will handle the rest"))
                         .font(.system(size: 15, weight: .semibold))
                 }
                 HStack(spacing: 8) {
-                    pill(focus.phase == .idle ? "Başlat" : focus.paused ? "Devam" : "Duraklat",
+                    pill(focus.phase == .idle ? L("Başlat", "Start") : focus.paused ? L("Devam", "Resume") : L("Duraklat", "Pause"),
                          icon: focus.running ? "pause.fill" : "play.fill", primary: true) { focus.togglePause() }
-                    if focus.phase != .idle { pill("Bitir", icon: "stop.fill") { focus.stop() } }
-                    if focus.phase == .idle { pill("Mola", icon: "cup.and.saucer.fill") { focus.start(.rest) } }
+                    if focus.phase != .idle { pill(L("Bitir", "Stop"), icon: "stop.fill") { focus.stop() } }
+                    if focus.phase == .idle { pill(L("Mola", "Break"), icon: "cup.and.saucer.fill") { focus.start(.rest) } }
                 }
                 HStack(spacing: 6) {
-                    Text("Süre:").font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
+                    Text(L("Süre:", "Length:")).font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
                     ForEach([15, 25, 50], id: \.self) { m in
-                        Button("\(m) dk") { focus.focusMinutes = m }
+                        Button(L("\(m) dk", "\(m) min")) { focus.focusMinutes = m }
                             .buttonStyle(.plain).font(.system(size: 11, weight: .semibold))
                             .padding(.horizontal, 8).padding(.vertical, 3)
                             .background(Capsule().fill(focus.focusMinutes == m ? Color.white.opacity(0.18) : .clear))
@@ -161,7 +161,7 @@ struct FocusWidget: View {
                             .disabled(focus.phase != .idle)
                     }
                     Spacer()
-                    Label("Bugün \(focus.completedToday) odak", systemImage: "flame.fill")
+                    Label(L("Bugün \(focus.completedToday) odak", "\(focus.completedToday) focus sessions today"), systemImage: "flame.fill")
                         .font(.system(size: 11, weight: .medium)).foregroundStyle(focusColor.opacity(0.9))
                 }
             }

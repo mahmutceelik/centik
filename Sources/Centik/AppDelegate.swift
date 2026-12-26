@@ -61,6 +61,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             return
         }
+        // Geliştirici testi: hangi dil seçilirdi
+        if CommandLine.arguments.contains("--test-dil") {
+            print(Lang.choice.rawValue, L("Türkçe", "English"), Date().formatted(.dateTime.hour().minute().locale(Lang.locale)))
+            exit(0)
+        }
         // Geliştirici testi: geri bildirim formlarının adresleri
         if CommandLine.arguments.contains("--test-feedback") {
             print(Feedback.bugURL); print(Feedback.ideaURL)

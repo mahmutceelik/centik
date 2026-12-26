@@ -11,6 +11,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Centik"
 cp Support/Info.plist "$APP/Contents/Info.plist"
 cp Support/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp -R Support/en.lproj Support/tr.lproj "$APP/Contents/Resources/"   # izin pencerelerinin metinleri
 # Medya köprüsü (Chrome/Safari/her uygulama için "Şimdi Çalıyor")
 clang -dynamiclib -fobjc-arc -O2 -arch arm64 -arch x86_64 -framework Foundation \
   -o "$APP/Contents/Resources/MediaBridge.dylib" Sources/MediaBridge/MediaBridge.m

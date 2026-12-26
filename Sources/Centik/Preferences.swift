@@ -8,9 +8,9 @@ final class Preferences: ObservableObject {
     private let d = UserDefaults.standard
 
     static let presets: [(name: String, hex: String)] = [
-        ("Siyah", "000000"), ("Antrasit", "1E1F22"), ("Gece Mavisi", "0B1A33"), ("Lacivert", "16224A"),
-        ("Petrol", "0D3440"), ("Zümrüt", "0B3B2E"), ("Mor", "2A1440"), ("Bordo", "3E0E19"),
-        ("Kahve", "2F2016"), ("Gün Batımı", "4A1E0E"),
+        (L("Siyah", "Black"), "000000"), (L("Antrasit", "Graphite"), "1E1F22"), (L("Gece Mavisi", "Midnight Blue"), "0B1A33"), (L("Lacivert", "Navy"), "16224A"),
+        (L("Petrol", "Teal"), "0D3440"), (L("Zümrüt", "Emerald"), "0B3B2E"), (L("Mor", "Purple"), "2A1440"), (L("Bordo", "Burgundy"), "3E0E19"),
+        (L("Kahve", "Brown"), "2F2016"), (L("Gün Batımı", "Sunset"), "4A1E0E"),
     ]
 
     @Published var tabOrder: [NotchTab] { didSet { d.set(tabOrder.map(\.rawValue), forKey: "prefs.tabOrder") } }
@@ -157,7 +157,7 @@ struct ColorSwatches: View {
             if showCustom {
                 ColorPicker("", selection: prefs.backgroundBinding, supportsOpacity: false)
                     .labelsHidden()
-                    .help("Özel renk")
+                    .help(L("Özel renk", "Custom color"))
             }
         }
         .padding(.vertical, 4)
@@ -179,8 +179,8 @@ struct SettingsView: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Bölümler").font(.headline)
-                Text("Açmak/kapatmak için işaretle, sırayı oklarla değiştir.")
+                Text(L("Bölümler", "Sections")).font(.headline)
+                Text(L("Açmak/kapatmak için işaretle, sırayı oklarla değiştir.", "Tick to show or hide, use the arrows to reorder."))
                     .font(.caption).foregroundStyle(.secondary)
                 VStack(spacing: 0) {
                     ForEach(Array(prefs.tabOrder.enumerated()), id: \.element) { i, tab in
@@ -191,38 +191,40 @@ struct SettingsView: View {
                 .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
             }
 
+            LanguageSettings()
+
             if nativeControls { UpdateSettings() }
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Takımım").font(.headline)
+                Text(L("Takımım", "My team")).font(.headline)
                 HStack(spacing: 10) {
                     if let t = prefs.favoriteTeam {
                         TeamLogo(id: t.id, size: 22)
                         Text(t.name).font(.system(size: 13, weight: .medium))
                     } else {
-                        Text("Takım seçilmedi").foregroundStyle(.secondary)
+                        Text(L("Takım seçilmedi", "No team selected")).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button(prefs.favoriteTeam == nil ? "Takım seç" : "Değiştir") { TeamPickerWindow.show() }
+                    Button(prefs.favoriteTeam == nil ? L("Takım seç", "Choose team") : L("Değiştir", "Change")) { TeamPickerWindow.show() }
                 }
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Piyasa listem").font(.headline)
+                Text(L("Piyasa listem", "My market list")).font(.headline)
                 HStack {
                     Text(prefs.marketItems.compactMap(Asset.parse).map(\.name).joined(separator: ", "))
                         .foregroundStyle(.secondary).lineLimit(2)
                     Spacer()
-                    Button("Düzenle") { MarketPickerWindow.show() }
+                    Button(L("Düzenle", "Edit")) { MarketPickerWindow.show() }
                 }
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Yerlerim").font(.headline)
+                Text(L("Yerlerim", "My places")).font(.headline)
                 HStack {
-                    Text("Ev, İş gibi yerlerine araçla kaç dakika olduğunu gösterir.").foregroundStyle(.secondary)
+                    Text(L("Ev, İş gibi yerlerine araçla kaç dakika olduğunu gösterir.", "Shows the driving time to places like Home and Work.")).foregroundStyle(.secondary)
                     Spacer()
-                    Button("Düzenle") { PlacesWindow.show() }
+                    Button(L("Düzenle", "Edit")) { PlacesWindow.show() }
                 }
             }
 
@@ -233,11 +235,11 @@ struct SettingsView: View {
             GoogleCalendarSettings(google: .shared)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Günün sözü").font(.headline)
+                Text(L("Günün sözü", "Quote of the day")).font(.headline)
                 Button { prefs.showQuote.toggle() } label: {
                     HStack(spacing: 10) {
                         CheckMark(on: prefs.showQuote)
-                        Text("Panelin altında her gün yeni bir söz göster")
+                        Text(L("Panelin altında her gün yeni bir söz göster", "Show a new quote every day at the bottom of the panel"))
                         Spacer()
                     }
                     .contentShape(Rectangle())
@@ -246,9 +248,9 @@ struct SettingsView: View {
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Arka plan rengi").font(.headline)
+                Text(L("Arka plan rengi", "Background color")).font(.headline)
                 ColorSwatches(prefs: prefs, showCustom: nativeControls)
-                Text("Çentik kapalıyken siyah kalır, böylece ekrandaki gerçek çentikle kaynaşır.")
+                Text(L("Çentik kapalıyken siyah kalır, böylece ekrandaki gerçek çentikle kaynaşır.", "It stays black while closed, so it blends in with the real notch."))
                     .font(.caption).foregroundStyle(.secondary)
             }
 
@@ -326,22 +328,22 @@ struct OnboardingView: View {
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Çentik'e hoş geldin 👋").font(.system(size: 22, weight: .bold))
-                Text("Ekranının üstündeki çentik artık işe yarıyor.").foregroundStyle(.secondary)
+                Text(L("Çentik'e hoş geldin 👋", "Welcome to Çentik 👋")).font(.system(size: 22, weight: .bold))
+                Text(L("Ekranının üstündeki çentik artık işe yarıyor.", "The notch at the top of your screen just became useful.")).foregroundStyle(.secondary)
             }
             NotchIllustration()
             VStack(alignment: .leading, spacing: 12) {
-                step("cursorarrow.motionlines", "Fareyi çentiğe götür", "Ekranın en üstünde, ortada. Panel açılır; uzaklaşınca kapanır.")
-                step("square.grid.2x2", "Simgelerle bölümler arasında gez", "Müzik, takvim, hava ve diğerleri panelin üstünde.")
-                step("gearshape", "Sağ üstteki dişliden ayarla", "Bölümleri, sırayı ve rengi istediğin zaman değiştir.")
+                step("cursorarrow.motionlines", L("Fareyi çentiğe götür", "Move the pointer to the notch"), L("Ekranın en üstünde, ortada. Panel açılır; uzaklaşınca kapanır.", "Top center of the screen. The panel opens, and closes when you move away."))
+                step("square.grid.2x2", L("Simgelerle bölümler arasında gez", "Switch sections with the icons"), L("Müzik, takvim, hava ve diğerleri panelin üstünde.", "Music, calendar, weather and the rest are at the top of the panel."))
+                step("gearshape", L("Sağ üstteki dişliden ayarla", "Set it up from the gear at the top right"), L("Bölümleri, sırayı ve rengi istediğin zaman değiştir.", "Change the sections, their order and the color any time."))
             }
             HStack {
-                Label(model.tried ? "Harika, oldu!" : "Şimdi dene: fareyi çentiğe götür.",
+                Label(model.tried ? L("Harika, oldu!", "Great, that's it!") : L("Şimdi dene: fareyi çentiğe götür.", "Try it now: move the pointer to the notch."),
                       systemImage: model.tried ? "checkmark.circle.fill" : "hand.point.up.left")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(model.tried ? Color.green : .secondary)
                 Spacer()
-                nextButton("Devam") { go(.sections) }
+                nextButton(L("Devam", "Continue")) { go(.sections) }
             }
         }
         .padding(24)
@@ -352,23 +354,23 @@ struct OnboardingView: View {
     private var permissions: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("İzinler sende 🔒").font(.system(size: 22, weight: .bold))
-                Text("macOS yalnızca kullandığın bölüm için izin sorar. İstemediğine izin vermeyebilirsin; diğerleri çalışmaya devam eder.")
+                Text(L("İzinler sende 🔒", "You control the permissions 🔒")).font(.system(size: 22, weight: .bold))
+                Text(L("macOS yalnızca kullandığın bölüm için izin sorar. İstemediğine izin vermeyebilirsin; diğerleri çalışmaya devam eder.", "macOS only asks for the sections you use. You can say no to any of them; the others keep working."))
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: 12) {
-                if prefs.isEnabled(.takvim) { step("calendar", "Takvim", "Bugünkü ve yarınki etkinliklerini göstermek için.") }
-                if prefs.isEnabled(.animsatici) { step("checklist", "Anımsatıcılar", "Yapılacaklarını göstermek ve tamamlamak için.") }
-                if prefs.isEnabled(.yol) { step("location", "Konum", "Eve kaç dakika olduğunu hesaplamak için; yalnızca Apple Haritalar'a gönderilir.") }
-                if prefs.isEnabled(.muzik) { step("music.note", "Spotify ve Müzik", "Çalan şarkıyı göstermek ve durdurmak için sorulabilir.") }
+                if prefs.isEnabled(.takvim) { step("calendar", L("Takvim", "Calendar"), L("Bugünkü ve yarınki etkinliklerini göstermek için.", "To show today's and tomorrow's events.")) }
+                if prefs.isEnabled(.animsatici) { step("checklist", L("Anımsatıcılar", "Reminders"), L("Yapılacaklarını göstermek ve tamamlamak için.", "To show your to-dos and mark them as done.")) }
+                if prefs.isEnabled(.yol) { step("location", L("Konum", "Location"), L("Eve kaç dakika olduğunu hesaplamak için; yalnızca Apple Haritalar'a gönderilir.", "To work out how far home is; it is only sent to Apple Maps.")) }
+                if prefs.isEnabled(.muzik) { step("music.note", L("Spotify ve Müzik", "Spotify and Music"), L("Çalan şarkıyı göstermek ve durdurmak için sorulabilir.", "May be asked, to show and pause what's playing.")) }
             }
             Divider()
-            step("menubar.rectangle", "Çentik menü çubuğunda da var",
-                 "Güncelleme, girişte başlatma ve “Çentik'ten Çık” oradaki simgede. Mac açılınca Çentik kendiliğinden başlar.")
+            step("menubar.rectangle", L("Çentik menü çubuğunda da var", "Çentik is in the menu bar too"),
+                 L("Güncelleme, girişte başlatma ve “Çentik'ten Çık” oradaki simgede. Mac açılınca Çentik kendiliğinden başlar.", "Its icon has updates, start at login and “Quit Çentik”. Çentik starts by itself when you log in."))
             HStack {
-                Button("Geri") { go(.sections) }.controlSize(.large)
+                Button(L("Geri", "Back")) { go(.sections) }.controlSize(.large)
                 Spacer()
-                nextButton(prefs.teamAsked ? "Başla" : "Devam") { if prefs.teamAsked { finish() } else { go(.team) } }
+                nextButton(prefs.teamAsked ? L("Başla", "Start") : L("Devam", "Continue")) { if prefs.teamAsked { finish() } else { go(.team) } }
             }
         }
         .padding(24)
@@ -394,21 +396,21 @@ struct OnboardingView: View {
     private var sections: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Neleri görmek istersin?").font(.system(size: 22, weight: .bold))
-                Text("Bölümleri işaretle; istediğin zaman Ayarlar'dan değiştirebilirsin.")
+                Text(L("Neleri görmek istersin?", "What would you like to see?")).font(.system(size: 22, weight: .bold))
+                Text(L("Bölümleri işaretle; istediğin zaman Ayarlar'dan değiştirebilirsin.", "Tick the sections you want; you can change them in Settings any time."))
                     .foregroundStyle(.secondary)
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 ForEach(NotchTab.allCases) { tab in card(tab) }
             }
             VStack(alignment: .leading, spacing: 6) {
-                Text("Arka plan rengi").font(.headline)
+                Text(L("Arka plan rengi", "Background color")).font(.headline)
                 ColorSwatches(prefs: prefs, showCustom: false)
             }
             HStack {
-                Button("Geri") { go(.welcome) }.controlSize(.large)
+                Button(L("Geri", "Back")) { go(.welcome) }.controlSize(.large)
                 Spacer()
-                nextButton("Devam") { go(.permissions) }
+                nextButton(L("Devam", "Continue")) { go(.permissions) }
             }
         }
         .padding(24)
@@ -475,7 +477,7 @@ enum SettingsWindow {
 
     static func show() {
         if window == nil {
-            window = makeWindow(title: "Çentik Ayarları", view: SettingsView(prefs: .shared))
+            window = makeWindow(title: L("Çentik Ayarları", "Çentik Settings"), view: SettingsView(prefs: .shared))
         }
         present(window!)
     }
@@ -506,7 +508,7 @@ enum TeamPickerWindow {
 
     static func show() {
         window?.close()
-        let w = makeWindow(title: "Takımını seç", view: TeamPickerView(prefs: .shared) { TeamPickerWindow.close() })
+        let w = makeWindow(title: L("Takımını seç", "Choose your team"), view: TeamPickerView(prefs: .shared) { TeamPickerWindow.close() })
         window = w
         present(w)
     }
@@ -527,7 +529,7 @@ enum PlacesWindow {
     static var store: PlacesStore?
     static func show() {
         guard let store else { return }
-        if window == nil { window = makeWindow(title: "Yerlerim", view: PlacesEditor(store: store)) }
+        if window == nil { window = makeWindow(title: L("Yerlerim", "My places"), view: PlacesEditor(store: store)) }
         present(window!)
     }
 }
@@ -536,7 +538,7 @@ enum PlacesWindow {
 enum MarketPickerWindow {
     private static var window: NSWindow?
     static func show() {
-        if window == nil { window = makeWindow(title: "Piyasa listem", view: MarketPickerView(prefs: .shared)) }
+        if window == nil { window = makeWindow(title: L("Piyasa listem", "My market list"), view: MarketPickerView(prefs: .shared)) }
         present(window!)
     }
 }

@@ -77,4 +77,7 @@ xcrun stapler staple "$DMG"
 spctl -a -vv -t install "$DMG"
 cp "$DMG" "build/Centik-$VERSION.dmg"
 cp "$DMG" build/Centik.dmg
+# Homebrew tarifini yeni sürüme getir (sürüm yayınlandıktan sonra PR ile gönder)
+SHA="$(shasum -a 256 "$DMG" | cut -d' ' -f1)"
+sed -i '' -E "s/^  version \".*\"/  version \"$VERSION\"/; s/^  sha256 \".*\"/  sha256 \"$SHA\"/" Casks/centik.rb
 echo "Hazır, uyarısız kurulum: build/Centik-$VERSION.dmg"

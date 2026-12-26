@@ -49,7 +49,7 @@ enum NotchTab: String, CaseIterable, Identifiable, Codable {
         case .kur: return "Döviz, altın, Bitcoin ve Ethereum"
         case .takvim: return "Apple ve Google Takvim etkinliklerin"
         case .animsatici: return "Apple Anımsatıcılar'daki yapılacakların"
-        case .futbol: return "Takımının maçları ve canlı skor"
+        case .futbol: return "Takımının son ve sıradaki maçları"
         case .pano: return "Kopyaladığın son yazılar"
         }
     }

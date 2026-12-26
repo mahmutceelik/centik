@@ -20,11 +20,9 @@ enum Feedback {
     /// "macOS 27.2.0, Mac15,12, Apple Silicon"
     static var system: String {
         let v = ProcessInfo.processInfo.operatingSystemVersion
-        #if arch(arm64)
-        let chip = "Apple Silicon"
-        #else
-        let chip = "Intel"
-        #endif
+        // Rosetta altında da gerçek işlemciyi söyler (derleme mimarisini değil)
+        var arm: Int32 = 0, size = MemoryLayout<Int32>.size
+        let chip = sysctlbyname("hw.optional.arm64", &arm, &size, nil, 0) == 0 && arm == 1 ? "Apple Silicon" : "Intel"
         return "macOS \(v.majorVersion).\(v.minorVersion).\(v.patchVersion), \(model), \(chip)"
     }
 

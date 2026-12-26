@@ -7,7 +7,7 @@ VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Support/
 # Masaüstü iCloud ile eşitlenirse pakete Finder bilgisi eklenir ve imza doğrulaması bozulur;
 # bu yüzden hazırlık geçici klasörde, genişletilmiş öznitelikler olmadan yapılır
 STAGE="$(mktemp -d -t centik-dmg)"
-DMG="build/Centik-$VERSION.dmg"
+DMG="${DMG_OUT:-build/Centik-$VERSION.dmg}"   # release.sh başka yere yazdırır
 rm -rf "$STAGE" "$DMG"
 mkdir -p "$STAGE"
 ditto --norsrc --noextattr "${APP_PATH:-build/Çentik.app}" "$STAGE/Çentik.app"
@@ -27,7 +27,7 @@ cat > "$STAGE/Kurulum - Önce Oku.txt" <<'TXT'
 Gereksinim: macOS 14 veya üstü. En iyi deneyim çentikli MacBook'larda;
 çentiksiz ekranlarda menü çubuğunun ortasında sanal bir çentik çıkar.
 
-Kaldırmak için: Menü çubuğundaki Çentik simgesi → Çıkış, sonra
+Kaldırmak için: Menü çubuğundaki Çentik simgesi → Çentik'ten Çık, sonra
 Uygulamalar'dan Çentik'i Çöp Sepeti'ne at.
 TXT
 else
@@ -50,11 +50,12 @@ cat > "$STAGE/Kurulum - Önce Oku.txt" <<'TXT'
 Gereksinim: macOS 14 veya üstü. En iyi deneyim çentikli MacBook'larda;
 çentiksiz ekranlarda menü çubuğunun ortasında sanal bir çentik çıkar.
 
-Kaldırmak için: Menü çubuğundaki Çentik simgesi → Çıkış, sonra
+Kaldırmak için: Menü çubuğundaki Çentik simgesi → Çentik'ten Çık, sonra
 Uygulamalar'dan Çentik'i Çöp Sepeti'ne at.
 TXT
 fi
 hdiutil create -volname "Çentik $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
-cp "$DMG" build/Centik.dmg   # sürümden bağımsız sabit indirme bağlantısı için
+# Sürümden bağımsız sabit indirme bağlantısı için
+[[ -n "$DMG_OUT" ]] || cp "$DMG" build/Centik.dmg
 rm -rf "$STAGE"
-echo "Hazır: $PWD/$DMG ($(du -h "$DMG" | cut -f1))"
+echo "Hazır: ${DMG:a} ($(du -h "$DMG" | cut -f1))"

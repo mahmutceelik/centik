@@ -36,8 +36,10 @@ notarize() {
 }
 
 # Uzun derlemeden önce notarize girişini denetle
-if [[ -z "$PROVA" ]] && ! xcrun notarytool history --keychain-profile "$PROFILE" >/dev/null 2>&1; then
-  echo "Notarize profili '$PROFILE' yok ya da geçersiz. Yukarıdaki 3. adımı uygula."; exit 1
+if [[ -z "$PROVA" ]] && ! ERR="$(xcrun notarytool history --keychain-profile "$PROFILE" 2>&1)"; then
+  echo "$ERR"
+  echo "Notarize girişi denetlenemedi ('$PROFILE'). Profil yoksa yukarıdaki 3. adımı uygula;"
+  echo "ağ ya da Apple hatasıysa sonra yeniden dene."; exit 1
 fi
 
 ./build.sh
@@ -61,15 +63,18 @@ if [[ -z "$PROVA" ]]; then
 fi
 
 echo "→ .dmg oluşturuluyor"
-APP_PATH="$APP" NOTARIZED=1 SKIP_BUILD=1 ./make-dmg.sh
-DMG="build/Centik-$VERSION.dmg"
+# build/ altındaki hazır .dmg'lere ancak her şey onaylanınca dokun
+DMG="$WORK/Centik-$VERSION.dmg"
+NOTARIZED=1; [[ -z "$PROVA" ]] || NOTARIZED=
+APP_PATH="$APP" DMG_OUT="$DMG" NOTARIZED="$NOTARIZED" SKIP_BUILD=1 ./make-dmg.sh
 if [[ -n "$PROVA" ]]; then
-  mv "$DMG" "build/Centik-prova.dmg"; rm -f build/Centik.dmg
+  cp "$DMG" build/Centik-prova.dmg
   echo "Prova tamam (dağıtma): build/Centik-prova.dmg"; exit 0
 fi
 codesign --force --timestamp --sign "$DEVELOPER_ID" "$DMG"
 notarize "$DMG"
 xcrun stapler staple "$DMG"
-cp "$DMG" build/Centik.dmg
 spctl -a -vv -t install "$DMG"
-echo "Hazır, uyarısız kurulum: $DMG"
+cp "$DMG" "build/Centik-$VERSION.dmg"
+cp "$DMG" build/Centik.dmg
+echo "Hazır, uyarısız kurulum: build/Centik-$VERSION.dmg"

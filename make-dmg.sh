@@ -10,9 +10,27 @@ STAGE="$(mktemp -d -t centik-dmg)"
 DMG="build/Centik-$VERSION.dmg"
 rm -rf "$STAGE" "$DMG"
 mkdir -p "$STAGE"
-ditto --norsrc --noextattr "build/Çentik.app" "$STAGE/Çentik.app"
+ditto --norsrc --noextattr "${APP_PATH:-build/Çentik.app}" "$STAGE/Çentik.app"
 codesign --verify --deep --strict "$STAGE/Çentik.app"
 ln -s /Applications "$STAGE/Uygulamalar"
+if [[ -n "$NOTARIZED" ]]; then
+cat > "$STAGE/Kurulum - Önce Oku.txt" <<'TXT'
+ÇENTİK — KURULUM
+
+1) Çentik.app'i yandaki "Uygulamalar" klasörüne sürükle.
+
+2) Uygulamalar'dan Çentik'i aç.
+   macOS "internetten indirildi" diye sorarsa "Aç"a bas.
+
+3) Fareyi ekranın üstündeki çentiğe götür. 🎉
+
+Gereksinim: macOS 14 veya üstü. En iyi deneyim çentikli MacBook'larda;
+çentiksiz ekranlarda menü çubuğunun ortasında sanal bir çentik çıkar.
+
+Kaldırmak için: Menü çubuğundaki Çentik simgesi → Çıkış, sonra
+Uygulamalar'dan Çentik'i Çöp Sepeti'ne at.
+TXT
+else
 cat > "$STAGE/Kurulum - Önce Oku.txt" <<'TXT'
 ÇENTİK — KURULUM
 
@@ -35,6 +53,7 @@ Gereksinim: macOS 14 veya üstü. En iyi deneyim çentikli MacBook'larda;
 Kaldırmak için: Menü çubuğundaki Çentik simgesi → Çıkış, sonra
 Uygulamalar'dan Çentik'i Çöp Sepeti'ne at.
 TXT
+fi
 hdiutil create -volname "Çentik $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
 cp "$DMG" build/Centik.dmg   # sürümden bağımsız sabit indirme bağlantısı için
 rm -rf "$STAGE"

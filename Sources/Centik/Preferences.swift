@@ -300,7 +300,7 @@ final class OnboardingModel: ObservableObject {
     init(page: Page = .welcome) {
         self.page = page
         observer = NotificationCenter.default.addObserver(forName: .notchOpened, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.tried = true }
+            MainActor.assumeIsolated { if self?.page == .welcome { self?.tried = true } }
         }
     }
 
@@ -322,7 +322,7 @@ struct OnboardingView: View {
     }
 
     private func finish() { prefs.onboarded = true; onDone() }
-    private func go(_ p: OnboardingModel.Page) { model.page = p; resizeKeyWindow() }
+    private func go(_ p: OnboardingModel.Page) { model.page = p; OnboardingWindow.resize() }
 
     // 1. Çentik nasıl açılır
     private var welcome: some View {
@@ -366,7 +366,7 @@ struct OnboardingView: View {
             }
             Divider()
             step("menubar.rectangle", L("Çentik menü çubuğunda da var", "Çentik is in the menu bar too"),
-                 L("Güncelleme, girişte başlatma ve “Çentik'ten Çık” oradaki simgede. Mac açılınca Çentik kendiliğinden başlar.", "Its icon has updates, start at login and “Quit Çentik”. Çentik starts by itself when you log in."))
+                 L("Güncelleme, girişte başlatma ve “Çentik'ten Çık” oradaki simgede.", "Its icon has updates, start at login and “Quit Çentik”."))
             HStack {
                 Button(L("Geri", "Back")) { go(.sections) }.controlSize(.large)
                 Spacer()
@@ -499,6 +499,9 @@ enum OnboardingWindow {
         present(w)
     }
 
+    /// Tur sırasında çentik paneli etkin pencere olabilir; bu yüzden tur penceresini açıkça boyutlandır
+    static func resize() { resizeToFit(window) }
+
     static func close() { window?.close(); window = nil }
 }
 
@@ -545,9 +548,9 @@ enum MarketPickerWindow {
 
 /// Sayfa değişince pencereyi içeriğe göre yeniden boyutlandır
 @MainActor
-func resizeKeyWindow() {
+private func resizeToFit(_ window: NSWindow?) {
     DispatchQueue.main.async {
-        guard let w = NSApp.keyWindow, let v = w.contentView else { return }
+        guard let w = window, let v = w.contentView else { return }
         let size = v.fittingSize
         var f = w.frame
         f.origin.y += f.height - (size.height + (f.height - v.frame.height))

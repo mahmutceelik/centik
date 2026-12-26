@@ -61,6 +61,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             return
         }
+        // Geliştirici testi: geri bildirim formlarının adresleri
+        if CommandLine.arguments.contains("--test-feedback") {
+            print(Feedback.bugURL); print(Feedback.ideaURL)
+            exit(0)
+        }
         // Geliştirici testi: hook kurulumunu verilen kopya dosyada dene
         if CommandLine.arguments.contains("--test-hooks") {
             do {

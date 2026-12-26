@@ -251,6 +251,8 @@ struct SettingsView: View {
                 Text("Çentik kapalıyken siyah kalır, böylece ekrandaki gerçek çentikle kaynaşır.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+
+            FeedbackSettings()
         }
         .padding(22)
         .frame(width: 480)

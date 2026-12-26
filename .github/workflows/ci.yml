@@ -1,0 +1,65 @@
+name: CI
+
+# Her PR'da: Mac uygulaması gerçekten derleniyor, paketleniyor ve açılıyor mu; site sağlam mı?
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    name: Mac uygulaması
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Derle ve DMG oluştur (Intel + Apple Silicon, imza denetimi dahil)
+        run: ./make-dmg.sh
+      - name: Evrensel ikili mi?
+        run: |
+          archs="$(lipo -archs "build/Çentik.app/Contents/MacOS/Centik")"
+          echo "$archs"
+          [[ "$archs" == *arm64* && "$archs" == *x86_64* ]]
+      - name: Hareket hatırlatıcı testi
+        run: |
+          "build/Çentik.app/Contents/MacOS/Centik" --test-move | tee hareket.txt
+          grep -q "^51\. dk.*durum remind" hareket.txt
+          grep -q "^70\. dk.*durum praise" hareket.txt
+      - name: Bütün sekmeleri çiz
+        run: |
+          mkdir -p goruntuler
+          "build/Çentik.app/Contents/MacOS/Centik" --snapshot "$PWD/goruntuler" &
+          pid=$!
+          for _ in $(seq 90); do kill -0 $pid 2>/dev/null || break; sleep 1; done
+          if kill -0 $pid 2>/dev/null; then kill $pid; echo "::error::Görüntüler 90 saniyede bitmedi"; exit 1; fi
+          wait $pid
+          n="$(find goruntuler -name '*.png' -size +1k | wc -l | tr -d ' ')"
+          echo "$n görüntü"
+          [ "$n" -ge 10 ]
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: goruntuler
+          path: goruntuler
+          if-no-files-found: ignore
+          retention-days: 7
+
+  site:
+    name: Site
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 .github/scripts/site_kontrol.py docs/index.html

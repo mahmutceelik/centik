@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+language: tr-TR
+reviews:
+  profile: chill
+  # Hata yüzünden biten inceleme kırmızı görünsün
+  fail_commit_status: true
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!docs/**/*.png"
+    - "!docs/**/*.jpg"
+    - "!docs/**/*.mp4"
+  path_instructions:
+    - path: "Sources/**/*.swift"
+      instructions: |
+        macOS 14+ için SwiftUI/AppKit uygulaması. Arayüz metinleri Türkçe olmalı.
+        @State gibi SwiftUI makroları Command Line Tools ile derlenmiyor; durum için ObservableObject kullanılıyor, @State önerme.
+        Kullanıcı verisi Mac'ten çıkmamalı; yeni bir ağ isteği, izin veya kullanıcı dosyası yazımı varsa özellikle belirt.
+    - path: "Sources/Centik/Updater.swift"
+      instructions: |
+        Kullanıcının kurulu uygulamasını değiştiren kod. Başarısızlıkta eski sürüm mutlaka geri gelmeli;
+        imza ve sürüm doğrulaması atlanmamalı, kabuk komutlarında kaçış doğru olmalı.
+    - path: ".github/workflows/**"
+      instructions: "İzinler en az düzeyde mi, PR kodu sırlara veya yazma iznine erişebiliyor mu, denetle."

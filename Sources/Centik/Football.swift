@@ -1,7 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Takım (ESPN kimliğiyle)
+/// Takım. `id` ESPN kimliğidir: kayıtlı seçimler ve logolar buna bağlı, değiştirme.
+/// Maç verisi Highlightly'den gelir; oradaki kimliği `MatchStore` ada göre bulur.
 struct Team: Codable, Equatable, Identifiable, Hashable {
     let id: String
     let name: String
@@ -31,14 +32,46 @@ enum Teams {
         .init(id: "160", name: "PSG"),
     ]
     static let all = superLig + europe
-    /// ESPN İngilizce adlarının Türkçesi (bilinen takımlar için)
-    static func turkishName(id: String, fallback: String) -> String {
-        all.first { $0.id == id }?.name ?? fallback
+
+    /// Highlightly'deki adı bizdekinden farklı olabilecek takımlar (`normalize` edilmiş hâliyle)
+    private static let aliases: [String: Set<String>] = [
+        "7914": ["istanbul basaksehir"], "7656": ["rizespor"], "20070": ["gaziantep"],
+        "19267": ["erzurumspor", "bb erzurumspor"], "132335": ["amed", "amedspor"], "132334": ["corum"],
+        "132": ["bayern munchen", "bayern munich"], "124": ["borussia dortmund"], "103": ["ac milan"],
+        "110": ["inter milan"], "160": ["paris saint germain"], "367": ["tottenham hotspur"],
+    ]
+
+    /// "Fenerbahçe" → "fenerbahce", "Paris Saint-Germain" → "paris saint germain"
+    static func normalize(_ s: String) -> String {
+        s.replacingOccurrences(of: "ı", with: "i")
+            .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+            .split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
+    }
+
+    /// Kaynaktaki ada tam uyan takım. Kısmi eşleşme yok: "Barcelona W" ya da "Inter Turku" karışmasın.
+    static func find(name: String) -> Team? {
+        let n = normalize(name)
+        return all.first { normalize($0.name) == n || aliases[$0.id]?.contains(n) == true }
+    }
+
+    /// Takımın oynadığı lig (Highlightly'deki ülke ve lig adı)
+    static func league(of t: Team) -> (country: String, name: String) {
+        switch t.id {
+        case "86", "83": return ("Spain", "La Liga")
+        case "382", "364", "360", "359", "363", "367": return ("England", "Premier League")
+        case "132", "124": return ("Germany", "Bundesliga")
+        case "111", "103", "110", "114": return ("Italy", "Serie A")
+        case "160": return ("France", "Ligue 1")
+        default: return ("Turkey", "Super Lig")
+        }
     }
 }
 
 struct Match: Identifiable, Equatable {
-    struct Side: Equatable { let id: String; let name: String; let score: String?; let home: Bool }
+    struct Side: Equatable {
+        let id: String; let name: String; let score: String?; let home: Bool
+        var logo: URL? = nil   // listemizde olmayan rakipler için
+    }
     let id: String
     let date: Date
     let us: Side
@@ -55,83 +88,222 @@ struct Match: Identifiable, Equatable {
     }
 }
 
-/// Maç programı: ESPN'in herkese açık uç noktaları (anahtarsız). Tüm turnuvalar (lig, kupa, Avrupa).
+/// Kullanıcının kendi ücretsiz Highlightly anahtarı (Anahtar Zinciri'nde)
+@MainActor
+final class MatchKey: ObservableObject {
+    static let shared = MatchKey()
+    static let signUp = URL(string: "https://highlightly.net/login")!
+    @Published var draft = ""
+    @Published private(set) var value: String
+
+    private init() {
+        // Ekran görüntüsü modunda anahtar ortamdan da verilebilir
+        let env = CommandLine.arguments.contains("--snapshot") ? ProcessInfo.processInfo.environment["CENTIK_HIGHLIGHTLY_KEY"] : nil
+        value = env ?? Keychain.get("highlightlyKey") ?? ""
+    }
+
+    func save() {
+        let k = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !k.isEmpty else { return }
+        set(k)
+    }
+    func remove() { set("") }
+
+    private func set(_ k: String) {
+        Keychain.set(k, for: "highlightlyKey") // boşsa siler
+        value = k; draft = ""
+        NotificationCenter.default.post(name: .teamChanged, object: nil)
+    }
+}
+
+/// Maç programı: Highlightly Football API. Tüm turnuvalar (lig, kupa, Avrupa).
+/// Ücretsiz katman günde 100 istek verir; yenileme aralıkları buna göre seçildi.
 @MainActor
 final class MatchStore: ObservableObject {
     @Published private(set) var past: [Match] = []
     @Published private(set) var upcoming: [Match] = []
     @Published private(set) var loading = false
     @Published private(set) var error: String?
-    private var lastFetch: Date?
+    private var nextFetch = Date.distantPast
+    private var nextLive = Date.distantPast
+    private var remaining = 100   // bugünkü kalan istek hakkı
+    private var generation = 0    // takım/anahtar değişince eski yanıtlar atılır
     private var timer: Timer?
+
+    private static let base = "https://soccer.highlightly.net"
+    private static let fullInterval: TimeInterval = 3 * 3600   // 2 istek → günde en çok 16
+    private static let liveInterval: TimeInterval = 120        // 1 istek → maç başına yaklaşık 60
 
     /// Ekran görüntüsü/demo için tercihleri değiştirmeden takım vermek
     var overrideTeam: Team?
     var team: Team? { overrideTeam ?? Preferences.shared.favoriteTeam }
+    var needsKey: Bool { team != nil && MatchKey.shared.value.isEmpty }
     var live: Match? { upcoming.first(where: \.isLive) ?? past.first(where: \.isLive) }
 
+    /// Başlama saati gelmiş ama bitmemiş maç (en çok 3,5 saat; ertelenen maç hakkı tüketmesin)
+    private var current: Match? {
+        upcoming.first { (0..<3.5 * 3600).contains(Date().timeIntervalSince($0.date)) }
+    }
+
     init() {
-        // Maç saatine yakınsa dakikada bir, değilse yarım saatte bir yenile
         timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                let near = self.upcoming.first.map { abs($0.date.timeIntervalSinceNow) < 3 * 3600 } ?? false
-                if near || self.live != nil { Task { await self.fetch() } } else { self.refreshIfNeeded() }
-            }
+            MainActor.assumeIsolated { self?.tick() }
         }
         refreshIfNeeded()
     }
 
+    private func tick() {
+        if let m = current, Date() >= nextLive {
+            // Hak azaldıysa seyrek sor
+            nextLive = Date().addingTimeInterval((remaining < 15 ? 600 : Self.liveInterval) - 5)
+            Task { await refreshLive(m) }
+        } else {
+            refreshIfNeeded()
+        }
+    }
+
     func refreshIfNeeded() {
-        if let lastFetch, Date().timeIntervalSince(lastFetch) < 1800 { return }
+        guard Date() >= nextFetch, !loading else { return }
         Task { await fetch() }
     }
 
-    func reset() { past = []; upcoming = []; lastFetch = nil; Task { await fetch() } }
-
-    func fetch() async {
-        guard let team else { past = []; upcoming = []; return }
-        lastFetch = Date(); loading = true
-        defer { loading = false }
-        let base = "https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/\(team.id)/schedule"
-        async let p = load(base, team: team)
-        async let u = load(base + "?fixture=true", team: team)
-        let (pp, uu) = await (p, u)
-        if pp == nil && uu == nil { error = "Maç bilgisi alınamadı"; lastFetch = nil; return }
-        error = nil
-        let all = (pp ?? []) + (uu ?? [])
-        var seen = Set<String>()
-        let unique = all.filter { seen.insert($0.id).inserted }
-        past = unique.filter { $0.state == "post" }.sorted { $0.date > $1.date }
-        upcoming = unique.filter { $0.state != "post" }.sorted { $0.date < $1.date }
+    func reset() {
+        generation += 1
+        past = []; upcoming = []; error = nil; loading = false
+        nextFetch = .distantPast; nextLive = .distantPast
+        Task { await fetch() }
     }
 
-    private func load(_ url: String, team: Team) async -> [Match]? {
-        guard let (data, _) = try? await URLSession.shared.data(from: URL(string: url)!),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let events = json["events"] as? [[String: Any]] else { return nil }
-        let iso = ISO8601DateFormatter()
-        iso.formatOptions = [.withInternetDateTime]
-        let isoNoSec = DateFormatter(); isoNoSec.dateFormat = "yyyy-MM-dd'T'HH:mmX"; isoNoSec.locale = Locale(identifier: "en_US_POSIX")
-        return events.compactMap { e -> Match? in
-            guard let id = e["id"] as? String, let ds = e["date"] as? String,
-                  let date = iso.date(from: ds) ?? isoNoSec.date(from: ds),
-                  let comp = (e["competitions"] as? [[String: Any]])?.first,
-                  let comps = comp["competitors"] as? [[String: Any]], comps.count == 2 else { return nil }
-            let sides: [Match.Side] = comps.map { c in
-                let t = c["team"] as? [String: Any] ?? [:]
-                let tid = t["id"] as? String ?? ""
-                let score: String? = (c["score"] as? [String: Any])?["displayValue"] as? String ?? c["score"] as? String
-                return .init(id: tid, name: Teams.turkishName(id: tid, fallback: t["displayName"] as? String ?? "?"),
-                             score: score, home: (c["homeAway"] as? String) == "home")
+    func fetch() async {
+        guard let team, !needsKey else { past = []; upcoming = []; error = nil; return }
+        let gen = generation
+        nextFetch = Date().addingTimeInterval(Self.fullInterval); loading = true
+        defer { if gen == generation { loading = false } }
+        do {
+            let id = try await sourceID(for: team)
+            let season = String(Self.season())
+            async let h = get("/matches", ["homeTeamId": String(id), "season": season])
+            async let a = get("/matches", ["awayTeamId": String(id), "season": season])
+            let all = try await (h + a).compactMap { Self.parse($0, team: team, sourceID: id) }
+            guard gen == generation else { return }
+            error = nil
+            apply(all)
+        } catch {
+            guard gen == generation else { return }
+            self.error = (error as? SourceError)?.text ?? "Maç bilgisi alınamadı"
+            // Hata sürerken hakkı tüketme
+            nextFetch = Date().addingTimeInterval((error as? SourceError) == .network ? 300 : 3600)
+        }
+    }
+
+    private func refreshLive(_ m: Match) async {
+        guard let team, !needsKey else { return }
+        let gen = generation
+        guard let id = try? await sourceID(for: team),
+              let new = try? await get("/matches/\(m.id)", [:]).first.flatMap({ Self.parse($0, team: team, sourceID: id) }),
+              gen == generation else { return }
+        apply((past + upcoming).filter { $0.id != new.id } + [new])
+    }
+
+    private func apply(_ matches: [Match]) {
+        var seen = Set<String>()
+        let unique = matches.filter { seen.insert($0.id).inserted }
+        past = unique.filter { $0.state == "post" }.sorted { $0.date > $1.date }
+        // Tarihi geçmiş ama oynanmamış (ertelenmiş, belirsiz) maçları sıradaki diye gösterme
+        let old = Date().addingTimeInterval(-4 * 3600)
+        upcoming = unique.filter { $0.state == "in" || ($0.state == "pre" && $0.date > old) }.sorted { $0.date < $1.date }
+    }
+
+    // MARK: Highlightly
+
+    private enum SourceError: Error {
+        case network, key, quota, team
+        var text: String {
+            switch self {
+            case .network: return "Maç bilgisi alınamadı"
+            case .key: return "Highlightly anahtarı geçersiz. Ayarlar'dan değiştirebilirsin."
+            case .quota: return "Günlük maç verisi hakkı doldu"
+            case .team: return "Takım veri kaynağında bulunamadı"
             }
-            guard let us = sides.first(where: { $0.id == team.id }), let them = sides.first(where: { $0.id != team.id }) else { return nil }
-            let status = (comp["status"] as? [String: Any])?["type"] as? [String: Any] ?? [:]
-            let league = (e["league"] as? [String: Any])?["name"] as? String
-                ?? (e["seasonType"] as? [String: Any])?["name"] as? String ?? ""
-            return Match(id: id, date: date, us: us, them: them, competition: Self.turkishCompetition(league),
-                         state: status["state"] as? String ?? "pre",
-                         detail: (comp["status"] as? [String: Any])?["displayClock"] as? String ?? status["shortDetail"] as? String ?? "")
+        }
+    }
+
+    private func get(_ path: String, _ query: [String: String]) async throws -> [[String: Any]] {
+        var c = URLComponents(string: Self.base + path)!
+        if !query.isEmpty { c.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) } }
+        var r = URLRequest(url: c.url!)
+        r.setValue(MatchKey.shared.value, forHTTPHeaderField: "x-rapidapi-key")
+        guard let (data, resp) = try? await URLSession.shared.data(for: r), let http = resp as? HTTPURLResponse else { throw SourceError.network }
+        if let n = http.value(forHTTPHeaderField: "x-ratelimit-requests-remaining").flatMap({ Int($0) }) { remaining = n }
+        switch http.statusCode {
+        case 200: break
+        case 401, 403: throw SourceError.key
+        case 429: throw SourceError.quota
+        default: throw SourceError.network
+        }
+        let json = try? JSONSerialization.jsonObject(with: data)
+        guard let list = json as? [[String: Any]] ?? (json as? [String: Any])?["data"] as? [[String: Any]] else { throw SourceError.network }
+        return list
+    }
+
+    /// Takımın Highlightly kimliği: ligindeki maçlardan ada göre bulunur, sonra saklanır.
+    private func sourceID(for team: Team) async throws -> Int {
+        let store = "matches.highlightly.\(team.id)"
+        let saved = UserDefaults.standard.integer(forKey: store)
+        if saved > 0 { return saved }
+        let l = Teams.league(of: team)
+        let list = try await get("/matches", ["countryName": l.country, "leagueName": l.name, "season": String(Self.season())])
+        for m in list {
+            for k in ["homeTeam", "awayTeam"] {
+                if let t = m[k] as? [String: Any], let id = t["id"] as? Int, let name = t["name"] as? String, Teams.find(name: name) == team {
+                    UserDefaults.standard.set(id, forKey: store)
+                    return id
+                }
+            }
+        }
+        throw SourceError.team
+    }
+
+    /// Sezon, başladığı yılla anılır (2026-27 → 2026)
+    static func season(_ d: Date = Date()) -> Int {
+        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month], from: d)
+        return c.month! >= 7 ? c.year! : c.year! - 1
+    }
+
+    static func parse(_ e: [String: Any], team: Team, sourceID: Int) -> Match? {
+        let iso = ISO8601DateFormatter(), isoMs = ISO8601DateFormatter()
+        isoMs.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let id = e["id"] as? Int, let ds = e["date"] as? String, let date = isoMs.date(from: ds) ?? iso.date(from: ds),
+              let h = e["homeTeam"] as? [String: Any], let a = e["awayTeam"] as? [String: Any] else { return nil }
+        let st = e["state"] as? [String: Any] ?? [:]
+        let score = ((st["score"] as? [String: Any])?["current"] as? String)?
+            .split(separator: "-").map { $0.trimmingCharacters(in: .whitespaces) } ?? []
+        func side(_ t: [String: Any], home: Bool) -> Match.Side {
+            let name = t["name"] as? String ?? "?"
+            let known = (t["id"] as? Int) == sourceID ? team : Teams.find(name: name)
+            return .init(id: known?.id ?? "", name: known?.name ?? name,
+                         score: score.count == 2 ? score[home ? 0 : 1] : nil, home: home,
+                         logo: known == nil ? (t["logo"] as? String).flatMap { URL(string: $0) } : nil)
+        }
+        let home = side(h, home: true), away = side(a, home: false)
+        let weAreHome = (h["id"] as? Int) == sourceID
+        guard weAreHome || (a["id"] as? Int) == sourceID else { return nil }
+        let desc = st["description"] as? String ?? ""
+        guard let state = matchState(desc) else { return nil }
+        let clock = (st["clock"] as? Int).map { "\($0)'" } ?? ""
+        let detail = desc == "Half time" ? "Devre" : desc == "Penalties" ? "Pen." : clock
+        return Match(id: String(id), date: date, us: weAreHome ? home : away, them: weAreHome ? away : home,
+                     competition: turkishCompetition((e["league"] as? [String: Any])?["name"] as? String ?? ""),
+                     state: state, detail: detail)
+    }
+
+    /// nil: gösterilmeyecek maç (iptal, yarıda kalmış)
+    private static func matchState(_ s: String) -> String? {
+        switch s {
+        case "First half", "Second half", "Half time", "Extra time", "Break time", "Penalties", "In progress", "Interrupted": return "in"
+        case "Finished", "Finished after penalties", "Finished after extra time", "Awarded": return "post"
+        case "Cancelled", "Abandoned", "Suspended": return nil
+        default: return "pre"
         }
     }
 
@@ -148,7 +320,7 @@ final class MatchStore: ObservableObject {
     }
 
     /// Ekran görüntüsü modu için
-    func setDemo(past: [Match], upcoming: [Match]) { self.past = past; self.upcoming = upcoming; lastFetch = Date() }
+    func setDemo(past: [Match], upcoming: [Match]) { self.past = past; self.upcoming = upcoming; nextFetch = Date().addingTimeInterval(Self.fullInterval) }
 }
 
 // MARK: - Görünümler
@@ -157,9 +329,10 @@ private let tr = Locale(identifier: "tr_TR")
 
 struct TeamLogo: View {
     let id: String
+    var url: URL? = nil
     var size: CGFloat = 18
     var body: some View {
-        AsyncImage(url: URL(string: "https://a.espncdn.com/i/teamlogos/soccer/500/\(id).png")) { img in
+        AsyncImage(url: url ?? URL(string: "https://a.espncdn.com/i/teamlogos/soccer/500/\(id).png")) { img in
             img.resizable().scaledToFit()
         } placeholder: {
             Image(systemName: "shield.fill").resizable().scaledToFit().foregroundStyle(.white.opacity(0.25))
@@ -177,6 +350,16 @@ struct MatchesWidget: View {
                 Image(systemName: "soccerball").font(.system(size: 24)).foregroundStyle(.white.opacity(0.4))
                 Text("Takımını seç, maçlarını burada gör").font(.system(size: 13, weight: .medium))
                 Button("Takım seç") { TeamPickerWindow.show() }
+                    .buttonStyle(.plain).font(.system(size: 12, weight: .semibold))
+                    .padding(.horizontal, 14).padding(.vertical, 6)
+                    .background(Capsule().fill(Color.white.opacity(0.16)))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if store.past.isEmpty && store.upcoming.isEmpty && store.needsKey {
+            VStack(spacing: 8) {
+                Image(systemName: "key.fill").font(.system(size: 20)).foregroundStyle(.white.opacity(0.4))
+                Text("Maçlar için ücretsiz Highlightly anahtarını ekle").font(.system(size: 13, weight: .medium))
+                Button("Anahtar ekle") { MatchKeyWindow.show() }
                     .buttonStyle(.plain).font(.system(size: 12, weight: .semibold))
                     .padding(.horizontal, 14).padding(.vertical, 6)
                     .background(Capsule().fill(Color.white.opacity(0.16)))
@@ -211,7 +394,7 @@ struct MatchesWidget: View {
                 .font(.system(size: 11, weight: .medium).monospacedDigit())
                 .foregroundStyle(.white.opacity(0.55))
                 .frame(width: 44, alignment: .leading)
-            TeamLogo(id: m.them.id)
+            TeamLogo(id: m.them.id, url: m.them.logo)
             VStack(alignment: .leading, spacing: 0) {
                 Text(m.them.name + (m.us.home ? "" : " (D)"))
                     .font(.system(size: 12, weight: .medium)).lineLimit(1)
@@ -304,6 +487,35 @@ struct TeamPickerView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Veri anahtarı
+
+struct MatchKeyView: View {
+    @ObservedObject var key = MatchKey.shared
+    var onSave: () -> Void = {}
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Maç verisi anahtarı").font(.headline)
+            if key.value.isEmpty {
+                Text("Maçlar Highlightly'den gelir. Ücretsiz hesap aç (günde 100 istek), anahtarını kopyala ve buraya yapıştır.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                SecureField("Highlightly API anahtarı", text: $key.draft).textFieldStyle(.roundedBorder)
+                HStack {
+                    Button("Kaydet") { key.save(); onSave() }
+                        .disabled(key.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    Button("Ücretsiz anahtar al") { NSWorkspace.shared.open(MatchKey.signUp) }.buttonStyle(.link)
+                }
+            } else {
+                HStack {
+                    Label("Anahtar kayıtlı", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    Spacer()
+                    Button("Kaldır") { key.remove() }
                 }
             }
         }

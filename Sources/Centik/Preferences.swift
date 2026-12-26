@@ -205,6 +205,8 @@ struct SettingsView: View {
                 }
             }
 
+            if nativeControls && prefs.favoriteTeam != nil { MatchKeyView() }
+
             VStack(alignment: .leading, spacing: 8) {
                 Text("Piyasa listem").font(.headline)
                 HStack {
@@ -401,6 +403,20 @@ enum TeamPickerWindow {
     static func showIfNeeded() {
         let p = Preferences.shared
         if p.onboarded && !p.teamAsked { show() }
+    }
+
+    static func close() { window?.close(); window = nil }
+}
+
+@MainActor
+enum MatchKeyWindow {
+    private static var window: NSWindow?
+
+    static func show() {
+        window?.close()
+        let w = makeWindow(title: "Maç verisi", view: MatchKeyView { MatchKeyWindow.close() }.padding(24).frame(width: 420))
+        window = w
+        present(w)
     }
 
     static func close() { window?.close(); window = nil }

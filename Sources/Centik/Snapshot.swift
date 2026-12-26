@@ -116,7 +116,10 @@ enum Snapshot {
         // Pencereler
         prefs.enabled = [.muzik, .raf, .kur, .takvim]
         save(SettingsView(prefs: prefs, nativeControls: false).background(Color(white: 0.96)), to: dir.appendingPathComponent("ayarlar.png"))
-        save(OnboardingView(prefs: prefs).background(Color(white: 0.96)), to: dir.appendingPathComponent("hosgeldin.png"))
+        prefs.enabled.formUnion([.yol, .animsatici])
+        for (page, name) in [(OnboardingModel.Page.sections, "hosgeldin"), (.welcome, "tur-1"), (.permissions, "tur-3")] {
+            save(OnboardingView(prefs: prefs, model: OnboardingModel(page: page)).background(Color(white: 0.96)), to: dir.appendingPathComponent("\(name).png"))
+        }
         save(MarketPickerView(prefs: prefs).background(Color(white: 0.96)), to: dir.appendingPathComponent("piyasa-sec.png"))
         save(TeamPickerView(prefs: prefs) {}.background(Color(white: 0.96)), to: dir.appendingPathComponent("takim-sec.png"))
         return true

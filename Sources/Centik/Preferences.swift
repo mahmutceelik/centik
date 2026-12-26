@@ -106,6 +106,8 @@ final class Preferences: ObservableObject {
 
 extension Notification.Name {
     static let teamChanged = Notification.Name("centik.teamChanged")
+    /// Panel açıldı (açılış turundaki "şimdi dene" adımı için)
+    static let notchOpened = Notification.Name("centik.notchOpened")
     static let marketChanged = Notification.Name("centik.marketChanged")
 }
 
@@ -285,7 +287,20 @@ struct SettingsView: View {
 
 @MainActor
 final class OnboardingModel: ObservableObject {
-    @Published var page = 0
+    enum Page: Int { case welcome, sections, permissions, team }
+    @Published var page: Page
+    /// Kullanıcı turdayken çentiği açmayı denedi mi
+    @Published var tried = false
+    private var observer: NSObjectProtocol?
+
+    init(page: Page = .welcome) {
+        self.page = page
+        observer = NotificationCenter.default.addObserver(forName: .notchOpened, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tried = true }
+        }
+    }
+
+    deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
 }
 
 struct OnboardingView: View {
@@ -294,21 +309,91 @@ struct OnboardingView: View {
     var onDone: () -> Void = {}
 
     var body: some View {
-        if model.page == 0 {
-            sections
-        } else {
-            TeamPickerView(prefs: prefs) {
-                prefs.onboarded = true
-                onDone()
+        switch model.page {
+        case .welcome: welcome
+        case .sections: sections
+        case .permissions: permissions
+        case .team: TeamPickerView(prefs: prefs) { finish() }
+        }
+    }
+
+    private func finish() { prefs.onboarded = true; onDone() }
+    private func go(_ p: OnboardingModel.Page) { model.page = p; resizeKeyWindow() }
+
+    // 1. Çentik nasıl açılır
+    private var welcome: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Çentik'e hoş geldin 👋").font(.system(size: 22, weight: .bold))
+                Text("Ekranının üstündeki çentik artık işe yarıyor.").foregroundStyle(.secondary)
+            }
+            NotchIllustration()
+            VStack(alignment: .leading, spacing: 12) {
+                step("cursorarrow.motionlines", "Fareyi çentiğe götür", "Ekranın en üstünde, ortada. Panel açılır; uzaklaşınca kapanır.")
+                step("square.grid.2x2", "Simgelerle bölümler arasında gez", "Müzik, takvim, hava ve diğerleri panelin üstünde.")
+                step("gearshape", "Sağ üstteki dişliden ayarla", "Bölümleri, sırayı ve rengi istediğin zaman değiştir.")
+            }
+            HStack {
+                Label(model.tried ? "Harika, oldu!" : "Şimdi dene: fareyi çentiğe götür.",
+                      systemImage: model.tried ? "checkmark.circle.fill" : "hand.point.up.left")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(model.tried ? Color.green : .secondary)
+                Spacer()
+                nextButton("Devam") { go(.sections) }
+            }
+        }
+        .padding(24)
+        .frame(width: 520)
+    }
+
+    // 3. İzinler ne işe yarar, Çentik nereden kapatılır
+    private var permissions: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("İzinler sende 🔒").font(.system(size: 22, weight: .bold))
+                Text("macOS yalnızca kullandığın bölüm için izin sorar. İstemediğine izin vermeyebilirsin; diğerleri çalışmaya devam eder.")
+                    .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                if prefs.isEnabled(.takvim) { step("calendar", "Takvim", "Bugünkü ve yarınki etkinliklerini göstermek için.") }
+                if prefs.isEnabled(.animsatici) { step("checklist", "Anımsatıcılar", "Yapılacaklarını göstermek ve tamamlamak için.") }
+                if prefs.isEnabled(.yol) { step("location", "Konum", "Eve kaç dakika olduğunu hesaplamak için; yalnızca Apple Haritalar'a gönderilir.") }
+                if prefs.isEnabled(.muzik) { step("music.note", "Spotify ve Müzik", "Çalan şarkıyı göstermek ve durdurmak için sorulabilir.") }
+            }
+            Divider()
+            step("menubar.rectangle", "Çentik menü çubuğunda da var",
+                 "Güncelleme, girişte başlatma ve “Çentik'ten Çık” oradaki simgede. Mac açılınca Çentik kendiliğinden başlar.")
+            HStack {
+                Button("Geri") { go(.sections) }.controlSize(.large)
+                Spacer()
+                nextButton(prefs.teamAsked ? "Başla" : "Devam") { if prefs.teamAsked { finish() } else { go(.team) } }
+            }
+        }
+        .padding(24)
+        .frame(width: 520)
+    }
+
+    private func step(_ icon: String, _ title: String, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: icon).font(.system(size: 17)).frame(width: 26).foregroundStyle(Color.accentColor)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 13, weight: .semibold))
+                Text(text).font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
+    private func nextButton(_ title: String, _ action: @escaping () -> Void) -> some View {
+        Button(title, action: action).keyboardShortcut(.defaultAction).controlSize(.large)
+    }
+
+    // 2. Bölümler
+
     private var sections: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Çentik'e hoş geldin 👋").font(.system(size: 22, weight: .bold))
-                Text("Çentikte hangi bölümleri görmek istersin? İstediğin zaman Ayarlar'dan değiştirebilirsin.")
+                Text("Neleri görmek istersin?").font(.system(size: 22, weight: .bold))
+                Text("Bölümleri işaretle; istediğin zaman Ayarlar'dan değiştirebilirsin.")
                     .foregroundStyle(.secondary)
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
@@ -319,15 +404,9 @@ struct OnboardingView: View {
                 ColorSwatches(prefs: prefs, showCustom: false)
             }
             HStack {
-                Text("Fareyi ekranın üstündeki çentiğe götürünce açılır.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Button("Geri") { go(.welcome) }.controlSize(.large)
                 Spacer()
-                Button("Devam") {
-                    if prefs.teamAsked { prefs.onboarded = true; onDone() }
-                    else { model.page = 1; resizeKeyWindow() }
-                }
-                .keyboardShortcut(.defaultAction)
-                .controlSize(.large)
+                nextButton("Devam") { go(.permissions) }
             }
         }
         .padding(24)
@@ -358,6 +437,34 @@ struct OnboardingView: View {
     }
 }
 
+/// Kapalı çentikten açık panele geçişi anlatan küçük çizim
+private struct NotchIllustration: View {
+    var body: some View {
+        HStack(spacing: 14) {
+            screen { UnevenRoundedRectangle(bottomLeadingRadius: 5, bottomTrailingRadius: 5).fill(.black).frame(width: 50, height: 12) }
+            Image(systemName: "arrow.right").font(.system(size: 16, weight: .semibold)).foregroundStyle(.secondary)
+            screen {
+                UnevenRoundedRectangle(bottomLeadingRadius: 12, bottomTrailingRadius: 12).fill(.black).frame(width: 150, height: 58)
+                    .overlay {
+                        HStack(spacing: 14) {
+                            ForEach(["music.note", "calendar", "cloud.sun", "timer"], id: \.self) { Image(systemName: $0) }
+                        }
+                        .font(.system(size: 14)).foregroundStyle(.white)
+                    }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityHidden(true)
+    }
+
+    private func screen(@ViewBuilder _ notch: () -> some View) -> some View {
+        RoundedRectangle(cornerRadius: 10)
+            .fill(LinearGradient(colors: [.indigo.opacity(0.55), .teal.opacity(0.45)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .frame(width: 204, height: 100)
+            .overlay(alignment: .top) { notch() }
+    }
+}
+
 // MARK: - Pencereler
 
 @MainActor
@@ -377,7 +484,12 @@ enum OnboardingWindow {
     private static var window: NSWindow?
 
     static func showIfNeeded() {
-        guard !Preferences.shared.onboarded else { return }
+        if !Preferences.shared.onboarded { show() }
+    }
+
+    /// Menüden yeniden de açılabilir
+    static func show() {
+        window?.close()
         let w = makeWindow(title: "Çentik", view: OnboardingView(prefs: .shared) { OnboardingWindow.close() })
         window = w
         present(w)

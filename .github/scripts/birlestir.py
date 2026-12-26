@@ -28,7 +28,7 @@ INCELENDI = {"Finished", "Review completed", "Review approved"}
 
 SORGU = """query($o:String!,$n:String!){repository(owner:$o,name:$n){pullRequests(states:OPEN,baseRefName:"main",first:50){nodes{
 number isDraft isCrossRepository mergeable reviewDecision headRefOid author{login}
-labels(first:50){nodes{name}} latestOpinionatedReviews(first:100){totalCount nodes{state}}
+labels(first:100){totalCount nodes{name}} latestOpinionatedReviews(first:100){totalCount nodes{state}}
 reviewThreads(first:100){totalCount nodes{isResolved}}}}}}"""
 
 
@@ -59,6 +59,8 @@ def engel(pr, runs, files, behind):
         return "depo sahibinin dalı değil; elle incelenmeli"
     if pr["isDraft"]:
         return "taslak"
+    if pr["labels"]["totalCount"] > len(pr["labels"]["nodes"]):
+        return "etiket listesi eksik; elle birleştirilmeli"
     if any(x["name"] == "bekle" for x in pr["labels"]["nodes"]):
         return "'bekle' etiketi var"
     if not files or len(files) >= 3000:  # GitHub en fazla 3000 dosya listeler
@@ -99,6 +101,12 @@ def engel(pr, runs, files, behind):
     return None
 
 
+def deploy_var():
+    """main'in son commit'i için deploy.yml hiç çalıştı mı?"""
+    sha = gh("api", f"repos/{REPO}/commits/main", "--jq", ".sha").strip()
+    return int(gh("api", f"repos/{REPO}/actions/workflows/deploy.yml/runs?head_sha={sha}", "--jq", ".total_count")) > 0
+
+
 def main():
     d = json.loads(gh("api", "graphql", "-f", f"query={SORGU}", "-f", f"o={OWNER}", "-f", f"n={NAME}"))
     birlesti = hata = False
@@ -119,8 +127,9 @@ def main():
         print(f"PR {n}: birleştirildi")
         birlesti = True
         break  # diğerleri artık main'in gerisinde; güncellenip yeniden denetlenmeli
-    if birlesti:
-        # GITHUB_TOKEN ile yapılan birleştirme "push" olayını tetiklemez; deploy'u açıkça başlat
+    # GITHUB_TOKEN ile yapılan birleştirme "push" olayını tetiklemez; deploy'u açıkça başlat.
+    # Önceki çalışmada başlatılamadıysa bir sonraki çalışma bunu fark edip yeniden dener.
+    if birlesti or not deploy_var():
         gh("workflow", "run", "deploy.yml", "-R", REPO, "--ref", "main")
     sys.exit(hata)
 

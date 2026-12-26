@@ -43,9 +43,14 @@ jobs:
           for _ in $(seq 90); do kill -0 $pid 2>/dev/null || break; sleep 1; done
           if kill -0 $pid 2>/dev/null; then kill $pid; echo "::error::Görüntüler 90 saniyede bitmedi"; exit 1; fi
           wait $pid
-          n="$(find goruntuler -name '*.png' -size +1k | wc -l | tr -d ' ')"
-          echo "$n görüntü"
-          [ "$n" -ge 10 ]
+          # Beklenen bölümler NotchTab'den okunur; her birinin görüntüsü olmalı
+          bolumler="$(sed -n 's/^    case \(muzik,.*\)$/\1/p' Sources/Centik/NotchState.swift | tr -d ' ' | tr ',' '\n')"
+          [ -n "$bolumler" ] || { echo "::error::Bölüm listesi okunamadı"; exit 1; }
+          eksik=0
+          for b in $bolumler ayarlar hosgeldin kapali; do
+            [ -n "$(find "goruntuler/$b.png" -size +1k 2>/dev/null)" ] || { echo "::error::$b.png çizilemedi"; eksik=1; }
+          done
+          exit $eksik
       - uses: actions/upload-artifact@v7
         if: always()
         with:

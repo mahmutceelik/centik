@@ -1,0 +1,39 @@
+name: Birleştir
+
+# Bütün kontroller geçtiyse PR'ı birleştirir ve deploy.yml'yi başlatır.
+# Her zaman main'deki haliyle çalışır ve PR'ın kodunu hiç çalıştırmaz.
+on:
+  workflow_run:
+    workflows: [CI, IronBee]
+    types: [completed]
+  check_run:            # CodeRabbit bitince
+    types: [completed]
+  schedule:             # yorumlar çözülünce olay gelmez; saatte bir yeniden bak
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: birlestir
+
+jobs:
+  birlestir:
+    name: Hazır PR'ları birleştir
+    if: github.event_name != 'check_run' || github.event.check_run.app.slug == 'coderabbitai'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+      statuses: read
+      actions: write      # deploy.yml'yi başlatmak için
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - run: python3 .github/scripts/birlestir.py
+        env:
+          GH_TOKEN: ${{ github.token }}

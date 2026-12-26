@@ -2,7 +2,7 @@ name: IronBee
 
 # QA: siteyi PR'daki haliyle çalıştırır ve gerçek bir tarayıcıda dener.
 # IronBee macOS uygulamalarını test edemez (web, iOS, Android); uygulamayı ci.yml dener.
-# Güvenlik taraması IronBee konsolundan zamanlanır (Code security).
+# Güvenlik taraması IronBee konsolundan haftalık çalışır (Code security).
 # Kurulum: IronBee GitHub App + depo sırrı IRONBEE_API_KEY.
 on:
   pull_request:
@@ -42,6 +42,6 @@ jobs:
           app_start_command: 'python3 -m http.server 8000 --bind 127.0.0.1 --directory docs'
           app_port: '8000'
           verification_context: |
-            This repository is Çentik, a native macOS notch app written in Swift. The app under test here is ONLY its static landing page (docs/index.html, in Turkish), served by a plain file server.
-            The macOS app itself cannot be run here; a separate macOS CI job builds and tests it. If a change touches only Swift code, build scripts or documentation, nothing on the page is affected.
-            Check that the page renders without broken images or console errors on desktop and mobile widths, that in-page links reach their section, and that the video and its sound button work. Do not download the DMG.
+            This repository is Çentik, a native macOS menu bar/notch app written in Swift. The app under test here is ONLY its static landing page (docs/index.html, in Turkish), served by a plain file server.
+            The macOS app itself cannot be run here; it is built and tested by a separate macOS CI job. If a change touches only Swift code, build scripts or documentation, nothing on the page is affected.
+            Check that the page renders without broken images or console errors, on desktop and mobile widths, that the in-page links scroll to their section and that the video and its sound button work. Do not download the DMG.

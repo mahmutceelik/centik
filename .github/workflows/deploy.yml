@@ -1,6 +1,6 @@
 name: Deploy
 
-# main'e giren siteyi (docs/) Spacefast'e yayınlar.
+# main'deki siteyi (docs/) Spacefast'e yayınlar; GitHub Pages'i de tazeler.
 # Kurulum: depo sırrı SPACEFAST_TOKEN (tek Space'e bağlı deploy token) + değişken SPACEFAST_SPACE.
 on:
   push:
@@ -38,3 +38,16 @@ jobs:
         env:
           SPACEFAST_TOKEN: ${{ secrets.SPACEFAST_TOKEN }}
           SPACEFAST_SPACE: ${{ vars.SPACEFAST_SPACE }}
+
+  pages:
+    name: GitHub Pages
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+    steps:
+      # Otomatik birleştirme Pages'i kendiliğinden tetiklemez
+      - run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        env:
+          GH_TOKEN: ${{ github.token }}

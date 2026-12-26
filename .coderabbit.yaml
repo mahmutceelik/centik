@@ -2,7 +2,9 @@
 language: tr-TR
 reviews:
   profile: chill
-  # Hata yüzünden biten inceleme kırmızı görünsün
+  # Engelleyici bulgu varsa "changes requested", hepsi çözülünce onay
+  auto_approvals:
+    enabled: true
   fail_commit_status: true
   auto_review:
     enabled: true

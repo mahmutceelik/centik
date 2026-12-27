@@ -83,6 +83,12 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 3. Aç. Çentik, Apple Developer sertifikasıyla imzalıdır ve Apple tarafından notarize edilmiştir; macOS "internetten indirildi" diye sorarsa **Aç**'a bas.
 4. Sonraki sürümler **kendiliğinden** gelir: panelde yeşil sürüm rozeti çıkınca tıkla, "Şimdi güncelle". (v0.11 ve öncesini kullanıyorsan bir kez elle güncellemen gerekiyor.)
 
+**Homebrew ile:**
+```bash
+brew tap mahmutceelik/centik https://github.com/mahmutceelik/centik
+brew install --cask mahmutceelik/centik/centik
+```
+
 Gereksinim: macOS 14+, Intel ve Apple Silicon (evrensel).
 
 **Windows:** Windows sürümü geliyor, henüz indirilebilir bir sürüm yok. Çıkınca haber almak için bu depoda **Watch → Custom → Releases** seçeneğini aç.
@@ -92,8 +98,8 @@ Xcode gerekmez, Command Line Tools yeterli (`xcode-select --install`).
 
 ```bash
 ./install.sh     # derler, /Applications'a kurar ve başlatır
-./make-dmg.sh    # dağıtım için build/Centik-<sürüm>.dmg üretir
-./release.sh   # imzalı + notarize .dmg (Apple Developer üyeliği gerekir)
+./make-dmg.sh    # yerel deneme için .dmg (onaysız; yayınlama)
+./release.sh     # yayınlanacak imzalı + notarize .dmg (Apple Developer üyeliği gerekir)
 PROVA=1 ./release.sh   # sertifikasız deneme
 ```
 
@@ -118,7 +124,8 @@ Simgeyi yeniden çizmek için: `swiftc Tools/MakeIcon.swift -o mkicon && ./mkico
 - [ ] Göz molası (20-20-20) ve su hatırlatıcı
 - [ ] Ajan izin isteğine çentikten İzin Ver / Reddet
 - [ ] Canlı maç bildirimi (gol olunca çentikte kısa animasyon)
-- [ ] Homebrew ile kurulum (`brew install --cask centik`)
+- [x] Homebrew ile kurulum (kendi depomuzdan)
+- [ ] Resmi Homebrew listesi (`brew install --cask centik`)
 
 ## Kod yapısı
 | Dosya | Görev |

@@ -4,6 +4,8 @@
 
 MacBook'unun çentiğini (notch) işe yarar bir panele çeviren, **baştan sona Türkçe**, açık kaynak bir macOS uygulaması.
 
+**✅ Apple onaylı:** Developer ID ile imzalı, Apple tarafından notarize edildi · **Windows sürümü geliyor**
+
 **🌐 Tanıtım sitesi: [mahmutceelik.github.io/centik](https://mahmutceelik.github.io/centik/)** · **Beğendiysen ⭐ vererek destek ol** — daha çok kişinin bulmasını sağlar.
 Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 
@@ -79,6 +81,8 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 
 Gereksinim: macOS 14+, Intel ve Apple Silicon (evrensel).
 
+**Windows:** Windows sürümü geliyor, henüz indirilebilir bir sürüm yok. Çıkınca haber almak için bu depoda **Watch → Custom → Releases** seçeneğini aç.
+
 ## Derleme
 Xcode gerekmez, Command Line Tools yeterli (`xcode-select --install`).
 
@@ -106,6 +110,7 @@ Simgeyi yeniden çizmek için: `swiftc Tools/MakeIcon.swift -o mkicon && ./mkico
 - [x] **v0.12** Uygulama içi otomatik güncelleme
 - [x] **v0.13** Hareket hatırlatıcı
 - [x] **v1.0** Apple Developer imzası + notarization (uyarısız kurulum)
+- [ ] **Windows sürümü**
 - [ ] Göz molası (20-20-20) ve su hatırlatıcı
 - [ ] Ajan izin isteğine çentikten İzin Ver / Reddet
 - [ ] Canlı maç bildirimi (gol olunca çentikte kısa animasyon)

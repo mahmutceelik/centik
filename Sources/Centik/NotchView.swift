@@ -142,7 +142,7 @@ struct NotchView: View {
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: tab.icon)
-                        if selected { Text(tab.title) } // seçili olmayanlar yalnızca simge
+                        if selected { Text(tab.title).lineLimit(1).fixedSize() } // seçili olmayanlar yalnızca simge
                     }
                     .font(.system(size: 11, weight: .semibold))
                     .padding(.horizontal, selected ? 10 : 8).padding(.vertical, 5)
@@ -155,7 +155,7 @@ struct NotchView: View {
             }
             Spacer()
             UpdateBadge()
-            Text(Date.now, format: .dateTime.day().month(.abbreviated).weekday(.abbreviated).locale(Locale(identifier: "tr_TR")))
+            Text(Date.now.formatted(.dateTime.day().month(.abbreviated).weekday(.abbreviated).locale(Lang.locale)))
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(.white.opacity(0.5))
                 .padding(.trailing, 4)
@@ -164,7 +164,7 @@ struct NotchView: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(.white.opacity(0.45))
-            .help("Ayarlar")
+            .help(L("Ayarlar", "Settings"))
         }
     }
 }

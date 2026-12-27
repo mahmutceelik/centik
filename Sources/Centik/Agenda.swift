@@ -117,7 +117,7 @@ final class AgendaStore: ObservableObject {
             .sorted { ($0.isAllDay ? 0 : 1, $0.startDate) < ($1.isAllDay ? 0 : 1, $1.startDate) }
             .sorted { cal.startOfDay(for: $0.startDate) < cal.startOfDay(for: $1.startDate) }
             .map { Event(id: $0.calendarItemIdentifier + "\($0.startDate.timeIntervalSince1970)",
-                         title: $0.title ?? "(Başlıksız)", start: $0.startDate, end: $0.endDate,
+                         title: $0.title ?? L("(Başlıksız)", "(Untitled)"), start: $0.startDate, end: $0.endDate,
                          allDay: $0.isAllDay, color: Color(cgColor: $0.calendar.cgColor), calendar: $0.calendar.title) }
         hasGoogleAccount = store.sources.contains {
             let t = $0.title.lowercased()
@@ -129,7 +129,7 @@ final class AgendaStore: ObservableObject {
         let pred = store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: nil, calendars: nil)
         store.fetchReminders(matching: pred) { [weak self] items in
             let mapped: [Reminder] = (items ?? []).map { r in
-                Reminder(id: r.calendarItemIdentifier, title: r.title ?? "(Başlıksız)",
+                Reminder(id: r.calendarItemIdentifier, title: r.title ?? L("(Başlıksız)", "(Untitled)"),
                          due: r.dueDateComponents?.date, color: Color(cgColor: r.calendar.cgColor),
                          list: r.calendar.title)
             }
@@ -177,7 +177,7 @@ final class AgendaStore: ObservableObject {
 
 // MARK: - Ortak
 
-private let tr = Locale(identifier: "tr_TR")
+private let tr = Lang.locale
 
 private struct PermissionCard: View {
     let icon: String
@@ -192,12 +192,12 @@ private struct PermissionCard: View {
             Image(systemName: icon).font(.system(size: 28)).foregroundStyle(.white.opacity(0.6))
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.system(size: 13, weight: .semibold))
-                Text(denied ? "İzin daha önce reddedilmiş. Sistem Ayarları > Gizlilik'ten açabilirsin." : detail)
+                Text(denied ? L("İzin daha önce reddedilmiş. Sistem Ayarları > Gizlilik'ten açabilirsin.", "Access was declined earlier. You can allow it in System Settings > Privacy.") : detail)
                     .font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
-            Button(denied ? "Ayarları Aç" : "İzin Ver") { denied ? onSettings() : onGrant() }
+            Button(denied ? L("Ayarları Aç", "Open Settings") : L("İzin Ver", "Allow")) { denied ? onSettings() : onGrant() }
                 .buttonStyle(.plain)
                 .font(.system(size: 12, weight: .semibold))
                 .padding(.horizontal, 14).padding(.vertical, 7)
@@ -228,8 +228,8 @@ struct CalendarWidget: View {
         switch agenda.calendarAccess == .granted || agenda.googleConnected ? .granted : agenda.calendarAccess {
         case .granted: list
         case .unknown, .denied:
-            PermissionCard(icon: "calendar.badge.plus", title: "Takvimini burada gör",
-                           detail: "Apple Takvim ve Mac'ine eklediğin Google Takvim etkinliklerin listelenir. Veriler Mac'inden çıkmaz.",
+            PermissionCard(icon: "calendar.badge.plus", title: L("Takvimini burada gör", "See your calendar here"),
+                           detail: L("Apple Takvim ve Mac'ine eklediğin Google Takvim etkinliklerin listelenir. Veriler Mac'inden çıkmaz.", "Lists events from Apple Calendar and any Google Calendar added to your Mac. Nothing leaves your Mac."),
                            denied: agenda.calendarAccess == .denied,
                            onGrant: agenda.requestCalendar,
                            onSettings: { AgendaStore.openPrivacy("Privacy_Calendars") })
@@ -241,7 +241,7 @@ struct CalendarWidget: View {
             if agenda.allEvents.isEmpty {
                 VStack(spacing: 6) {
                     Image(systemName: "calendar").font(.system(size: 24)).foregroundStyle(.white.opacity(0.4))
-                    Text("Bugün ve yarın etkinlik yok 🎉").font(.system(size: 13, weight: .medium))
+                    Text(L("Bugün ve yarın etkinlik yok 🎉", "Nothing on today or tomorrow 🎉")).font(.system(size: 13, weight: .medium))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -259,7 +259,7 @@ struct CalendarWidget: View {
                 Button {
                     NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension")!)
                 } label: {
-                    Label("Google Takvim'i eklemek için Mac'ine Google hesabını bağla", systemImage: "plus.circle")
+                    Label(L("Google Takvim'i eklemek için Mac'ine Google hesabını bağla", "Add your Google account to this Mac to see Google Calendar"), systemImage: "plus.circle")
                         .font(.system(size: 10, weight: .medium))
                 }
                 .buttonStyle(.plain)
@@ -272,7 +272,7 @@ struct CalendarWidget: View {
         let cal = Calendar.current
         let today = agenda.allEvents.filter { cal.isDateInToday($0.start) || ($0.start < Date() && !cal.isDateInTomorrow($0.start)) }
         let tomorrow = agenda.allEvents.filter { cal.isDateInTomorrow($0.start) }
-        return [("BUGÜN", today), ("YARIN", tomorrow)].filter { !$0.1.isEmpty }
+        return [(L("BUGÜN", "TODAY"), today), (L("YARIN", "TOMORROW"), tomorrow)].filter { !$0.1.isEmpty }
     }
 
     private func row(_ e: AgendaStore.Event) -> some View {
@@ -280,14 +280,14 @@ struct CalendarWidget: View {
         return Button { NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Calendar.app")) } label: {
             HStack(spacing: 10) {
                 Capsule().fill(e.color).frame(width: 3, height: 16)
-                Text(e.allDay ? "Tüm gün" : e.start.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(tr)))
+                Text(e.allDay ? L("Tüm gün", "All day") : e.start.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(tr)))
                     .font(.system(size: 12, weight: .semibold).monospacedDigit())
                     .frame(width: 52, alignment: .leading)
                 Text(e.title).font(.system(size: 12, weight: .medium)).lineLimit(1)
                 Text(e.calendar).font(.system(size: 10)).foregroundStyle(.white.opacity(0.4)).lineLimit(1)
                 Spacer()
                 if ongoing {
-                    Text("Şimdi").font(.system(size: 9, weight: .bold))
+                    Text(L("Şimdi", "Now")).font(.system(size: 9, weight: .bold))
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(Capsule().fill(e.color.opacity(0.35)))
                 }
@@ -308,8 +308,8 @@ struct RemindersWidget: View {
         switch agenda.reminderAccess {
         case .granted: list
         case .unknown, .denied:
-            PermissionCard(icon: "checklist", title: "Yapılacaklarını burada gör",
-                           detail: "Apple Anımsatıcılar'daki tamamlanmamış işlerin listelenir, tek tıkla işaretleyebilirsin.",
+            PermissionCard(icon: "checklist", title: L("Yapılacaklarını burada gör", "See your to-dos here"),
+                           detail: L("Apple Anımsatıcılar'daki tamamlanmamış işlerin listelenir, tek tıkla işaretleyebilirsin.", "Lists your open items from Apple Reminders; tick them off with one click."),
                            denied: agenda.reminderAccess == .denied,
                            onGrant: agenda.requestReminders,
                            onSettings: { AgendaStore.openPrivacy("Privacy_Reminders") })
@@ -321,7 +321,7 @@ struct RemindersWidget: View {
             if agenda.reminders.isEmpty {
                 VStack(spacing: 6) {
                     Image(systemName: "checkmark.circle").font(.system(size: 24)).foregroundStyle(.white.opacity(0.4))
-                    Text("Hepsi tamam! Yapılacak iş yok ✨").font(.system(size: 13, weight: .medium))
+                    Text(L("Hepsi tamam! Yapılacak iş yok ✨", "All done! Nothing left to do ✨")).font(.system(size: 13, weight: .medium))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -361,9 +361,9 @@ struct RemindersWidget: View {
         guard let d = r.due else { return nil }
         let cal = Calendar.current
         let time = d.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(tr))
-        if cal.isDateInToday(d) { return "Bugün \(time)" }
-        if cal.isDateInTomorrow(d) { return "Yarın \(time)" }
-        if cal.isDateInYesterday(d) { return "Dün" }
+        if cal.isDateInToday(d) { return L("Bugün \(time)", "Today \(time)") }
+        if cal.isDateInTomorrow(d) { return L("Yarın \(time)", "Tomorrow \(time)") }
+        if cal.isDateInYesterday(d) { return L("Dün", "Yesterday") }
         return d.formatted(.dateTime.day().month(.abbreviated).locale(tr))
     }
 }

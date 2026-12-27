@@ -48,14 +48,14 @@ enum Feedback {
 struct FeedbackSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Yardım ve geri bildirim").font(.headline)
-            Text("Form tarayıcıda açılır; Çentik ve macOS sürümün yazılı gelir, sen göndermeden hiçbir şey paylaşılmaz. GitHub hesabı gerekir.")
+            Text(L("Yardım ve geri bildirim", "Help and feedback")).font(.headline)
+            Text(L("Form tarayıcıda açılır; Çentik ve macOS sürümün yazılı gelir, sen göndermeden hiçbir şey paylaşılmaz. GitHub hesabı gerekir.", "The form opens in your browser with your Çentik and macOS versions filled in. Nothing is shared until you send it. You need a GitHub account."))
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
-                Button("Sorun bildir") { Feedback.reportBug() }
-                Button("Öneri yaz") { Feedback.suggest() }
+                Button(L("Sorun bildir", "Report a problem")) { Feedback.reportBug() }
+                Button(L("Öneri yaz", "Suggest an idea")) { Feedback.suggest() }
                 Spacer()
-                Button("Çentik'ten Çık") { NSApp.terminate(nil) }
+                Button(L("Çentik'ten Çık", "Quit Çentik")) { NSApp.terminate(nil) }
             }
         }
     }

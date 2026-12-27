@@ -30,8 +30,8 @@ struct ShelfWidget: View {
         if shelf.items.isEmpty {
             VStack(spacing: 6) {
                 Image(systemName: "arrow.down.doc").font(.system(size: 26)).foregroundStyle(.white.opacity(0.4))
-                Text("Dosyaları buraya bırak").font(.system(size: 13, weight: .medium))
-                Text("Sonra istediğin yere sürükleyip çıkar")
+                Text(L("Dosyaları buraya bırak", "Drop files here")).font(.system(size: 13, weight: .medium))
+                Text(L("Sonra istediğin yere sürükleyip çıkar", "Then drag them out wherever you need"))
                     .font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -45,7 +45,7 @@ struct ShelfWidget: View {
                     itemRow
                 }
                 Spacer(minLength: 0)
-                Button("Temizle") { shelf.clear() }
+                Button(L("Temizle", "Clear")) { shelf.clear() }
                     .buttonStyle(.plain)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.white.opacity(0.5))
@@ -71,10 +71,10 @@ struct ShelfWidget: View {
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.06)))
         .onDrag { NSItemProvider(contentsOf: url) ?? NSItemProvider() }
         .contextMenu {
-            Button("Aç") { NSWorkspace.shared.open(url) }
-            Button("Finder'da Göster") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+            Button(L("Aç", "Open")) { NSWorkspace.shared.open(url) }
+            Button(L("Finder'da Göster", "Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
             Divider()
-            Button("Raftan Kaldır") { shelf.remove(url) }
+            Button(L("Raftan Kaldır", "Remove from Shelf")) { shelf.remove(url) }
         }
     }
 }

@@ -2,6 +2,8 @@
 
 # Çentik 🇹🇷
 
+[English](README.en.md)
+
 MacBook'unun çentiğini (notch) işe yarar bir panele çeviren, **baştan sona Türkçe**, açık kaynak bir macOS uygulaması.
 
 **✅ Apple onaylı:** Developer ID ile imzalı, Apple tarafından notarize edildi · **Windows sürümü geliyor**
@@ -72,6 +74,7 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 - **Açılış turu:** Çentik nasıl açılır, hangi bölümler görünsün, izinler ne işe yarar; menüden yeniden açılabilir
 - **Kişiselleştirme:** İlk açılışta bölüm ve takım seçimi; Ayarlar'dan sıra, açma/kapama, arka plan rengi
 - **Otomatik güncelleme:** Yeni sürüm çıkınca panelde ve menü çubuğunda haber verir; "Şimdi güncelle" ile indirir, doğrular, kurar ve yeniden açar (v0.12 ve sonrası)
+- **Dil:** Türkçe ve İngilizce; macOS dilini izler, Ayarlar'dan değiştirilebilir
 - **Menü çubuğu:** Ayarlar, güncellemeleri denetle, girişte başlat, sorun bildir / öneri yaz, çıkış
 
 ## İndir ve kur
@@ -136,6 +139,7 @@ Simgeyi yeniden çizmek için: `swiftc Tools/MakeIcon.swift -o mkicon && ./mkico
 | `Shelf.swift` | Dosya rafı |
 | `Prayer.swift` | Namaz vakitleri (Aladhan API, Diyanet yöntemi) |
 | `Market.swift` | Piyasa listesi: döviz & altın (truncgil), kripto (CoinGecko), hisse (Yahoo) |
+| `Language.swift` | Türkçe/İngilizce: `L("Türkçe", "English")`, dil seçimi |
 | `Feedback.swift` | Sorun bildir / öneri yaz (GitHub formları) |
 | `Updater.swift` | Uygulama içi güncelleme (GitHub sürümleri) |
 | `StatusMenu.swift` | Menü çubuğu simgesi, girişte başlat |

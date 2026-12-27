@@ -5,6 +5,9 @@ import SwiftUI
 struct Team: Codable, Equatable, Identifiable, Hashable {
     let id: String
     let name: String
+    // Ad arayüz diline göre değişebilir; takımı kimliği belirler
+    static func == (a: Team, b: Team) -> Bool { a.id == b.id }
+    func hash(into h: inout Hasher) { h.combine(id) }
     var logo: URL { URL(string: "https://a.espncdn.com/i/teamlogos/soccer/500/\(id).png")! }
 }
 
@@ -25,7 +28,7 @@ enum Teams {
         .init(id: "382", name: "Manchester City"), .init(id: "364", name: "Liverpool"),
         .init(id: "360", name: "Manchester United"), .init(id: "359", name: "Arsenal"),
         .init(id: "363", name: "Chelsea"), .init(id: "367", name: "Tottenham"),
-        .init(id: "132", name: "Bayern Münih"), .init(id: "124", name: "Dortmund"),
+        .init(id: "132", name: L("Bayern Münih", "Bayern Munich")), .init(id: "124", name: "Dortmund"),
         .init(id: "111", name: "Juventus"), .init(id: "103", name: "Milan"),
         .init(id: "110", name: "Inter"), .init(id: "114", name: "Napoli"),
         .init(id: "160", name: "PSG"),
@@ -97,7 +100,7 @@ final class MatchStore: ObservableObject {
         async let p = load(base, team: team)
         async let u = load(base + "?fixture=true", team: team)
         let (pp, uu) = await (p, u)
-        if pp == nil && uu == nil { error = "Maç bilgisi alınamadı"; lastFetch = nil; return }
+        if pp == nil && uu == nil { error = L("Maç bilgisi alınamadı", "Couldn't load matches"); lastFetch = nil; return }
         error = nil
         let all = (pp ?? []) + (uu ?? [])
         var seen = Set<String>()
@@ -138,12 +141,12 @@ final class MatchStore: ObservableObject {
     static func turkishCompetition(_ s: String) -> String {
         let l = s.lowercased()
         if l.contains("super lig") { return "Süper Lig" }
-        if l.contains("champions") || l.contains("league phase") { return "Şampiyonlar Ligi" }
-        if l.contains("europa league") { return "Avrupa Ligi" }
-        if l.contains("conference") { return "Konferans Ligi" }
-        if l.contains("turkish cup") || l.contains("türkiye") { return "Türkiye Kupası" }
-        if l.contains("super cup") { return "Süper Kupa" }
-        if l.contains("friendly") { return "Hazırlık" }
+        if l.contains("champions") || l.contains("league phase") { return L("Şampiyonlar Ligi", "Champions League") }
+        if l.contains("europa league") { return L("Avrupa Ligi", "Europa League") }
+        if l.contains("conference") { return L("Konferans Ligi", "Conference League") }
+        if l.contains("turkish cup") || l.contains("türkiye") { return L("Türkiye Kupası", "Turkish Cup") }
+        if l.contains("super cup") { return L("Süper Kupa", "Super Cup") }
+        if l.contains("friendly") { return L("Hazırlık", "Friendly") }
         return s
     }
 
@@ -153,7 +156,7 @@ final class MatchStore: ObservableObject {
 
 // MARK: - Görünümler
 
-private let tr = Locale(identifier: "tr_TR")
+private let tr = Lang.locale
 
 struct TeamLogo: View {
     let id: String
@@ -175,20 +178,20 @@ struct MatchesWidget: View {
         if store.team == nil {
             VStack(spacing: 8) {
                 Image(systemName: "soccerball").font(.system(size: 24)).foregroundStyle(.white.opacity(0.4))
-                Text("Takımını seç, maçlarını burada gör").font(.system(size: 13, weight: .medium))
-                Button("Takım seç") { TeamPickerWindow.show() }
+                Text(L("Takımını seç, maçlarını burada gör", "Choose your team to see its matches here")).font(.system(size: 13, weight: .medium))
+                Button(L("Takım seç", "Choose team")) { TeamPickerWindow.show() }
                     .buttonStyle(.plain).font(.system(size: 12, weight: .semibold))
                     .padding(.horizontal, 14).padding(.vertical, 6)
                     .background(Capsule().fill(Color.white.opacity(0.16)))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if store.past.isEmpty && store.upcoming.isEmpty {
-            Text(store.error ?? "Yükleniyor…").font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
+            Text(store.error ?? L("Yükleniyor…", "Loading…")).font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             HStack(alignment: .top, spacing: 18) {
-                column("SON MAÇLAR", store.past.prefix(3).map { $0 }, past: true)
-                column("SIRADAKİ MAÇLAR", store.upcoming.prefix(3).map { $0 }, past: false)
+                column(L("SON MAÇLAR", "RECENT"), store.past.prefix(3).map { $0 }, past: true)
+                column(L("SIRADAKİ MAÇLAR", "UPCOMING"), store.upcoming.prefix(3).map { $0 }, past: false)
             }
         }
     }
@@ -198,7 +201,7 @@ struct MatchesWidget: View {
             Text(title).font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.45))
             ForEach(items) { m in row(m, past: past) }
             if items.isEmpty {
-                Text(past ? "Henüz maç yok" : "Planlanmış maç yok")
+                Text(past ? L("Henüz maç yok", "No matches yet") : L("Planlanmış maç yok", "Nothing scheduled"))
                     .font(.system(size: 11)).foregroundStyle(.white.opacity(0.4))
             }
         }
@@ -213,7 +216,7 @@ struct MatchesWidget: View {
                 .frame(width: 44, alignment: .leading)
             TeamLogo(id: m.them.id)
             VStack(alignment: .leading, spacing: 0) {
-                Text(m.them.name + (m.us.home ? "" : " (D)"))
+                Text(m.them.name + (m.us.home ? "" : L(" (D)", " (A)")))
                     .font(.system(size: 12, weight: .medium)).lineLimit(1)
                 Text(past ? m.competition
                           : m.competition + " · " + m.date.formatted(.dateTime.weekday(.abbreviated).hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(tr)))
@@ -267,19 +270,19 @@ struct TeamPickerView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Hangi takımı tutuyorsun? ⚽️").font(.system(size: 22, weight: .bold))
-                Text("Geçmiş ve gelecek maçlarını, maç sırasında da canlı skoru çentikte gösterelim.")
+                Text(L("Hangi takımı tutuyorsun? ⚽️", "Which team do you support? ⚽️")).font(.system(size: 22, weight: .bold))
+                Text(L("Geçmiş ve gelecek maçlarını, maç sırasında da canlı skoru çentikte gösterelim.", "See past and upcoming matches, and live scores in the notch during a game."))
                     .foregroundStyle(.secondary)
             }
             section("Süper Lig", Teams.superLig)
-            section("Avrupa", Teams.europe)
+            section(L("Avrupa", "Europe"), Teams.europe)
             HStack {
-                Button("Takım tutmuyorum / ilgilenmiyorum") {
+                Button(L("Takım tutmuyorum / ilgilenmiyorum", "I don't follow a team")) {
                     prefs.chooseTeam(nil); onDone()
                 }
                 .controlSize(.large)
                 Spacer()
-                Text("Sonra Ayarlar'dan değiştirebilirsin.").font(.caption).foregroundStyle(.secondary)
+                Text(L("Sonra Ayarlar'dan değiştirebilirsin.", "You can change this later in Settings.")).font(.caption).foregroundStyle(.secondary)
             }
         }
         .padding(24)

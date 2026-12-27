@@ -63,7 +63,7 @@ final class WeatherStore: ObservableObject {
     func fetch() async {
         lastFetch = Date()
         if coords == nil { coords = await geocode(city) }
-        guard let (lat, lon) = coords else { error = "Şehir bulunamadı"; lastFetch = nil; return }
+        guard let (lat, lon) = coords else { error = L("Şehir bulunamadı", "City not found"); lastFetch = nil; return }
         let url = URL(string: "https://api.open-meteo.com/v1/forecast?latitude=\(lat)&longitude=\(lon)"
             + "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m,is_day"
             + "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code"
@@ -72,7 +72,7 @@ final class WeatherStore: ObservableObject {
         guard let (data, _) = try? await URLSession.shared.data(from: url),
               let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let cur = j["current"] as? [String: Any], let h = j["hourly"] as? [String: Any] else {
-            error = "Hava durumu alınamadı"; lastFetch = nil; return
+            error = L("Hava durumu alınamadı", "Couldn't load the weather"); lastFetch = nil; return
         }
         func num(_ v: Any?) -> Double? { (v as? NSNumber)?.doubleValue }
         temp = num(cur["temperature_2m"]); feels = num(cur["apparent_temperature"])
@@ -120,24 +120,24 @@ final class WeatherStore: ObservableObject {
     var advice: Advice? {
         let next = Array(hours.prefix(12))
         guard !next.isEmpty else { return nil }
-        let tr = Locale(identifier: "tr_TR")
+        let tr = Lang.locale
         func hh(_ d: Date) -> String { d.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(tr)) }
         let maxProb = next.map(\.rain).max() ?? 0
         var tail = ""
-        if Calendar.current.component(.hour, from: Date()) >= 18, let t = tomorrowRain, t >= 60 { tail = " · Yarın %\(t) yağmur" }
+        if Calendar.current.component(.hour, from: Date()) >= 18, let t = tomorrowRain, t >= 60 { tail = L(" · Yarın %\(t) yağmur", " · Rain tomorrow \(t)%") }
 
         if let first = next.first(where: Self.isRainy) {
             let peak = next.filter(Self.isRainy).map(\.rain).max() ?? first.rain
             if Self.isSnow(first.code) {
-                return Advice(level: .snow, title: "Kar bekleniyor, sıkı giyin ❄️", detail: "Saat \(hh(first.date)) civarı kar yağışı (%\(peak))" + tail)
+                return Advice(level: .snow, title: L("Kar bekleniyor, sıkı giyin ❄️", "Snow is coming, wrap up ❄️"), detail: L("Saat \(hh(first.date)) civarı kar yağışı (%\(peak))", "Snow around \(hh(first.date)) (\(peak)%)") + tail)
             }
-            let when = first.date <= Date() ? "Şu an yağıyor" : "Saat \(hh(first.date)) civarı yağmur bekleniyor"
-            return Advice(level: .take, title: "Şemsiyeni al ☂️", detail: "\(when) (%\(peak))" + tail)
+            let when = first.date <= Date() ? L("Şu an yağıyor", "It's raining now") : L("Saat \(hh(first.date)) civarı yağmur bekleniyor", "Rain expected around \(hh(first.date))")
+            return Advice(level: .take, title: L("Şemsiyeni al ☂️", "Take an umbrella ☂️"), detail: L("\(when) (%\(peak))", "\(when) (\(peak)%)") + tail)
         }
         if maxProb >= 30 {
-            return Advice(level: .maybe, title: "Yanına al, belki lazım olur", detail: "Önümüzdeki 12 saatte %\(maxProb)'e varan yağmur ihtimali" + tail)
+            return Advice(level: .maybe, title: L("Yanına al, belki lazım olur", "Take one just in case"), detail: L("Önümüzdeki 12 saatte %\(maxProb)'e varan yağmur ihtimali", "Up to \(maxProb)% chance of rain in the next 12 hours") + tail)
         }
-        return Advice(level: .none, title: "Şemsiye gerekmez", detail: "Önümüzdeki 12 saat kuru görünüyor" + tail)
+        return Advice(level: .none, title: L("Şemsiye gerekmez", "No umbrella needed"), detail: L("Önümüzdeki 12 saat kuru görünüyor", "The next 12 hours look dry") + tail)
     }
 
     private func updateAlert() {
@@ -160,26 +160,26 @@ final class WeatherStore: ObservableObject {
 
     static func describe(_ c: Int) -> String {
         switch c {
-        case 0: return "Açık"
-        case 1: return "Az bulutlu"
-        case 2: return "Parçalı bulutlu"
-        case 3: return "Kapalı"
-        case 45, 48: return "Sisli"
-        case 51, 53, 55: return "Çisenti"
-        case 56, 57: return "Dondurucu çisenti"
-        case 61: return "Hafif yağmurlu"
-        case 63: return "Yağmurlu"
-        case 65: return "Kuvvetli yağmur"
-        case 66, 67: return "Dondurucu yağmur"
-        case 71: return "Hafif kar"
-        case 73: return "Kar yağışlı"
-        case 75: return "Yoğun kar"
-        case 77: return "Kar taneleri"
-        case 80, 81: return "Sağanak"
-        case 82: return "Şiddetli sağanak"
-        case 85, 86: return "Kar sağanağı"
-        case 95: return "Gök gürültülü"
-        case 96, 99: return "Dolu ve fırtına"
+        case 0: return L("Açık", "Clear")
+        case 1: return L("Az bulutlu", "Mostly clear")
+        case 2: return L("Parçalı bulutlu", "Partly cloudy")
+        case 3: return L("Kapalı", "Overcast")
+        case 45, 48: return L("Sisli", "Foggy")
+        case 51, 53, 55: return L("Çisenti", "Drizzle")
+        case 56, 57: return L("Dondurucu çisenti", "Freezing drizzle")
+        case 61: return L("Hafif yağmurlu", "Light rain")
+        case 63: return L("Yağmurlu", "Rain")
+        case 65: return L("Kuvvetli yağmur", "Heavy rain")
+        case 66, 67: return L("Dondurucu yağmur", "Freezing rain")
+        case 71: return L("Hafif kar", "Light snow")
+        case 73: return L("Kar yağışlı", "Snow")
+        case 75: return L("Yoğun kar", "Heavy snow")
+        case 77: return L("Kar taneleri", "Snow grains")
+        case 80, 81: return L("Sağanak", "Showers")
+        case 82: return L("Şiddetli sağanak", "Violent showers")
+        case 85, 86: return L("Kar sağanağı", "Snow showers")
+        case 95: return L("Gök gürültülü", "Thunderstorm")
+        case 96, 99: return L("Dolu ve fırtına", "Hail and storm")
         default: return "—"
         }
     }
@@ -201,7 +201,7 @@ final class WeatherStore: ObservableObject {
 
 // MARK: - Görünümler
 
-private let tr = Locale(identifier: "tr_TR")
+private let tr = Lang.locale
 
 struct WeatherWidget: View {
     @ObservedObject var weather: WeatherStore
@@ -209,7 +209,7 @@ struct WeatherWidget: View {
 
     var body: some View {
         if weather.temp == nil {
-            Text(weather.error ?? "Yükleniyor…").font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
+            Text(weather.error ?? L("Yükleniyor…", "Loading…")).font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             VStack(alignment: .leading, spacing: 6) {
@@ -240,9 +240,9 @@ struct WeatherWidget: View {
 
     private var detailLine: String {
         var parts: [String] = []
-        if let f = weather.feels { parts.append("Hissedilen \(Int(f.rounded()))°") }
+        if let f = weather.feels { parts.append(L("Hissedilen \(Int(f.rounded()))°", "Feels like \(Int(f.rounded()))°")) }
         if let h = weather.high, let l = weather.low { parts.append("↑\(Int(h.rounded()))° ↓\(Int(l.rounded()))°") }
-        if let w = weather.wind { parts.append("Rüzgâr \(Int(w.rounded())) km/s") }
+        if let w = weather.wind { parts.append(L("Rüzgâr \(Int(w.rounded())) km/s", "Wind \(Int(w.rounded())) km/h")) }
         return parts.joined(separator: " · ")
     }
 
@@ -290,7 +290,7 @@ struct WeatherWidget: View {
                     Image(systemName: WeatherStore.symbol(h.code, day: (7...18).contains(Calendar.current.component(.hour, from: h.date))))
                         .symbolRenderingMode(.multicolor).font(.system(size: 13))
                     Text("\(Int(h.temp.rounded()))°").font(.system(size: 11, weight: .semibold).monospacedDigit())
-                    Text(h.rain > 0 ? "%\(h.rain)" : " ")
+                    Text(h.rain > 0 ? L("%\(h.rain)", "\(h.rain)%") : " ")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(h.rain >= 50 ? Color(red: 0.45, green: 0.7, blue: 1) : .white.opacity(0.4))
                 }
@@ -311,10 +311,10 @@ struct RainAlertView: View {
             Image(systemName: "umbrella.fill").font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Color(red: 0.45, green: 0.7, blue: 1))
             Spacer()
-            Text("%\(alert.prob)").font(.system(size: 12, weight: .semibold).monospacedDigit())
+            Text(L("%\(alert.prob)", "\(alert.prob)%")).font(.system(size: 12, weight: .semibold).monospacedDigit())
                 .foregroundStyle(Color(red: 0.45, green: 0.7, blue: 1))
         }
         .frame(height: height)
-        .help("Yakında yağmur bekleniyor, şemsiyeni al")
+        .help(L("Yakında yağmur bekleniyor, şemsiyeni al", "Rain is on the way, take an umbrella"))
     }
 }

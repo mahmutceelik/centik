@@ -9,7 +9,73 @@ struct Saying: Equatable {
 /// Günün sözü. Yalnızca kaynağı sağlam sözler: atasözleri, klasik eserlerden doğrulanabilir alıntılar.
 /// (İnternette yanlış atfedilen "Mevlana/Einstein sözleri" bilerek yok.)
 enum Quotes {
-    static let all: [Saying] = authored + proverbs.map { Saying(text: $0, author: "Atasözü") }
+    static let all: [Saying] = Lang.isTurkish
+        ? authored + proverbs.map { Saying(text: $0, author: "Atasözü") }
+        : englishProverbs.map { Saying(text: $0, author: "Proverb") }
+
+    private static let englishProverbs: [String] = [
+        "A stitch in time saves nine.",
+        "Actions speak louder than words.",
+        "All that glitters is not gold.",
+        "Better late than never.",
+        "Birds of a feather flock together.",
+        "Don't count your chickens before they hatch.",
+        "Don't put all your eggs in one basket.",
+        "Every cloud has a silver lining.",
+        "Fortune favours the bold.",
+        "Good things come to those who wait.",
+        "Honesty is the best policy.",
+        "If it ain't broke, don't fix it.",
+        "It's no use crying over spilt milk.",
+        "Look before you leap.",
+        "Many hands make light work.",
+        "Necessity is the mother of invention.",
+        "No pain, no gain.",
+        "Practice makes perfect.",
+        "Rome wasn't built in a day.",
+        "Slow and steady wins the race.",
+        "Still waters run deep.",
+        "Strike while the iron is hot.",
+        "The early bird catches the worm.",
+        "The proof of the pudding is in the eating.",
+        "There's no place like home.",
+        "Two heads are better than one.",
+        "Two wrongs don't make a right.",
+        "Well begun is half done.",
+        "When in Rome, do as the Romans do.",
+        "Where there's a will, there's a way.",
+        "Where there's smoke, there's fire.",
+        "You can't judge a book by its cover.",
+        "You reap what you sow.",
+        "A journey of a thousand miles begins with a single step.",
+        "A watched pot never boils.",
+        "A friend in need is a friend indeed.",
+        "A rolling stone gathers no moss.",
+        "Absence makes the heart grow fonder.",
+        "All's well that ends well.",
+        "An apple a day keeps the doctor away.",
+        "Better safe than sorry.",
+        "Curiosity killed the cat.",
+        "Don't bite off more than you can chew.",
+        "Easy come, easy go.",
+        "Haste makes waste.",
+        "Hope for the best, prepare for the worst.",
+        "Laughter is the best medicine.",
+        "Let sleeping dogs lie.",
+        "Measure twice, cut once.",
+        "Never put off till tomorrow what you can do today.",
+        "Out of sight, out of mind.",
+        "Patience is a virtue.",
+        "Prevention is better than cure.",
+        "The grass is always greener on the other side.",
+        "The pen is mightier than the sword.",
+        "Time and tide wait for no man.",
+        "Too many cooks spoil the broth.",
+        "Variety is the spice of life.",
+        "What goes around comes around.",
+        "You can't have your cake and eat it.",
+        "You can lead a horse to water, but you can't make it drink.",
+    ]
 
     private static let authored: [Saying] = [
         .init(text: "İlim ilim bilmektir, ilim kendin bilmektir. Sen kendini bilmezsen, bu nice okumaktır.", author: "Yunus Emre"),
@@ -380,7 +446,7 @@ struct QuoteCard: View {
                 Spacer()
                 HStack(spacing: 10) {
                     Image(systemName: "rectangle.topthird.inset.filled")
-                    Text("Çentik · günün sözü").fontWeight(.semibold)
+                    Text(L("Çentik · günün sözü", "Çentik · quote of the day")).fontWeight(.semibold)
                 }
                 .font(.system(size: 22))
                 .foregroundStyle(.white.opacity(0.5))
@@ -421,7 +487,7 @@ final class QuoteStore: ObservableObject {
         var c = URLComponents(string: "https://x.com/intent/post")!
         c.queryItems = [.init(name: "text", value: text)]
         if let url = c.url { NSWorkspace.shared.open(url) }
-        show("Görsel panoda — gönderiye ⌘V ile ekle")
+        show(L("Görsel panoda — gönderiye ⌘V ile ekle", "Image copied — add it to your post with ⌘V"))
     }
 
     private func show(_ msg: String) {
@@ -455,7 +521,7 @@ struct QuoteLine: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("Günün sözü — sonrakine geçmek için tıkla")
+                .help(L("Günün sözü — sonrakine geçmek için tıkla", "Quote of the day — click for the next one"))
             }
             Spacer(minLength: 0)
             Button { quotes.share(background: background) } label: {
@@ -463,7 +529,7 @@ struct QuoteLine: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(.white.opacity(0.45))
-            .help("Twitter'da paylaş")
+            .help(L("Twitter'da paylaş", "Share on X"))
         }
     }
 }

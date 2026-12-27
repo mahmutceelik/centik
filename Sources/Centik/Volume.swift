@@ -133,7 +133,7 @@ struct VolumeSlider: View {
                 Image(systemName: volume.icon).font(.system(size: 11, weight: .semibold)).frame(width: 18)
             }
             .buttonStyle(.plain).foregroundStyle(.white.opacity(0.7))
-            .help(volume.muted ? "Sesi aç" : "Sessize al")
+            .help(volume.muted ? L("Sesi aç", "Unmute") : L("Sessize al", "Mute"))
             if nativeControls {
                 Slider(value: volume.binding, in: 0...1).controlSize(.mini).tint(.white)
             } else {
@@ -144,7 +144,7 @@ struct VolumeSlider: View {
                     }.frame(maxHeight: .infinity)
                 }.frame(height: 12)
             }
-            Text("%\(Int((volume.muted ? 0 : volume.level) * 100))")
+            Text(L("%\(Int((volume.muted ? 0 : volume.level) * 100))", "\(Int((volume.muted ? 0 : volume.level) * 100))%"))
                 .font(.system(size: 10, weight: .medium).monospacedDigit()).foregroundStyle(.white.opacity(0.5))
                 .frame(width: 34, alignment: .trailing)
         }

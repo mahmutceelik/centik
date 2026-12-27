@@ -35,7 +35,7 @@ final class Updater: ObservableObject {
         if let pending = d.string(forKey: "update.pending") {
             d.removeObject(forKey: "update.pending")
             if Self.isNewer(pending, than: current) {
-                fail("Çentik \(pending) kurulamadı, eski sürüm açık kaldı. Ayrıntı: ~/Library/Logs/Centik-update.log")
+                fail(L("Çentik \(pending) kurulamadı, eski sürüm açık kaldı. Ayrıntı: ~/Library/Logs/Centik-update.log", "Couldn't install Çentik \(pending), so the old version is still running. Details: ~/Library/Logs/Centik-update.log"))
             }
         }
     }
@@ -92,7 +92,7 @@ final class Updater: ObservableObject {
             // API sınırına takıldık (IP başına saatte 60 istek; ortak IP'lerde hızla dolar) → API'siz yol
             j = fb
         } else {
-            state = .failed("Güncelleme bilgisi alınamadı"); return nil
+            state = .failed(L("Güncelleme bilgisi alınamadı", "Couldn't check for updates")); return nil
         }
         let tag = j["tag_name"] as! String
         lastCheck = Date()
@@ -138,14 +138,14 @@ final class Updater: ObservableObject {
     func promptAndInstall() {
         guard let r = available else { return }
         let alert = NSAlert()
-        alert.messageText = "Çentik \(r.version) hazır"
-        var info = "Şu anki sürüm: \(current)"
-        if let f = failure { info += "\n\n⚠️ Son deneme başarısız oldu: \(f)" }
+        alert.messageText = L("Çentik \(r.version) hazır", "Çentik \(r.version) is ready")
+        var info = L("Şu anki sürüm: \(current)", "Current version: \(current)")
+        if let f = failure { info += L("\n\n⚠️ Son deneme başarısız oldu: \(f)", "\n\n⚠️ The last attempt failed: \(f)") }
         if !r.notes.isEmpty { info += "\n\n\(r.notes.prefix(600))" }
         alert.informativeText = info
-        alert.addButton(withTitle: failure == nil ? "Şimdi güncelle" : "Tekrar dene")
-        alert.addButton(withTitle: "Sonra")
-        alert.addButton(withTitle: "Sürüm notları")
+        alert.addButton(withTitle: failure == nil ? L("Şimdi güncelle", "Update now") : L("Tekrar dene", "Try again"))
+        alert.addButton(withTitle: L("Sonra", "Later"))
+        alert.addButton(withTitle: L("Sürüm notları", "Release notes"))
         NSApp.activate(ignoringOtherApps: true)
         switch alert.runModal() {
         case .alertFirstButtonReturn: Task { await install() }
@@ -162,7 +162,7 @@ final class Updater: ObservableObject {
         let dir = target.deletingLastPathComponent()
         failure = nil
         guard FileManager.default.isWritableFile(atPath: dir.path) else {
-            fail("\(dir.path) klasörüne yazılamıyor; yeni sürümü elle indirip kurman gerekiyor.")
+            fail(L("\(dir.path) klasörüne yazılamıyor; yeni sürümü elle indirip kurman gerekiyor.", "Can't write to \(dir.path); please download and install the new version yourself."))
             NSWorkspace.shared.open(r.page); return
         }
         state = .downloading
@@ -174,7 +174,7 @@ final class Updater: ObservableObject {
             try FileManager.default.moveItem(at: tmp, to: dmgPath)
         } catch {
             try? FileManager.default.removeItem(at: work)
-            fail("İndirilemedi: \(error.localizedDescription)"); return
+            fail(L("İndirilemedi: \(error.localizedDescription)", "Download failed: \(error.localizedDescription)")); return
         }
 
         state = .installing
@@ -188,23 +188,23 @@ final class Updater: ObservableObject {
                 return (p.terminationStatus, String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self))
             }
             let att = sh("/usr/bin/hdiutil", ["attach", "-nobrowse", "-readonly", "-noverify", "-mountpoint", mount, dmgPath.path])
-            guard att.0 == 0 else { return .failure(UpdateFailure(message: "Disk görüntüsü açılamadı")) }
+            guard att.0 == 0 else { return .failure(UpdateFailure(message: L("Disk görüntüsü açılamadı", "Couldn't open the disk image"))) }
             defer { _ = sh("/usr/bin/hdiutil", ["detach", mount, "-force"]) }
             guard let appName = (try? FileManager.default.contentsOfDirectory(atPath: mount))?.first(where: { $0.hasSuffix(".app") }) else {
-                return .failure(UpdateFailure(message: "Güncellemede uygulama bulunamadı"))
+                return .failure(UpdateFailure(message: L("Güncellemede uygulama bulunamadı", "The update doesn't contain the app")))
             }
             let src = URL(fileURLWithPath: mount).appendingPathComponent(appName)
             // Doğrulama: aynı uygulama mı, daha yeni mi, imzası sağlam mı
             guard let info = NSDictionary(contentsOf: src.appendingPathComponent("Contents/Info.plist")),
                   info["CFBundleIdentifier"] as? String == Bundle.main.bundleIdentifier,
                   let v = info["CFBundleShortVersionString"] as? String, Updater.isNewer(v, than: current) else {
-                return .failure(UpdateFailure(message: "İndirilen dosya Çentik'in yeni bir sürümü değil; kurulmadı"))
+                return .failure(UpdateFailure(message: L("İndirilen dosya Çentik'in yeni bir sürümü değil; kurulmadı", "The download isn't a newer version of Çentik, so it wasn't installed")))
             }
             guard sh("/usr/bin/codesign", ["--verify", "--deep", "--strict", src.path]).0 == 0 else {
-                return .failure(UpdateFailure(message: "İmza doğrulanamadı; kurulmadı"))
+                return .failure(UpdateFailure(message: L("İmza doğrulanamadı; kurulmadı", "Couldn't verify the signature, so it wasn't installed")))
             }
             let staged = work.appendingPathComponent(appName)
-            guard sh("/usr/bin/ditto", [src.path, staged.path]).0 == 0 else { return .failure(UpdateFailure(message: "Kopyalanamadı")) }
+            guard sh("/usr/bin/ditto", [src.path, staged.path]).0 == 0 else { return .failure(UpdateFailure(message: L("Kopyalanamadı", "Couldn't copy the app"))) }
             return .success(staged)
         }.value
 
@@ -250,7 +250,7 @@ final class Updater: ObservableObject {
         defer { argv.forEach { free($0) } }
         var child: pid_t = 0
         guard posix_spawn(&child, "/bin/sh", nil, &attr, &argv, environ) == 0 else {
-            fail("Yeniden başlatılamadı"); return
+            fail(L("Yeniden başlatılamadı", "Couldn't restart")); return
         }
         if let v = available?.version { UserDefaults.standard.set(v, forKey: "update.pending") }
         NSApp.terminate(nil)
@@ -272,8 +272,8 @@ struct UpdateBadge: View {
             Button { updater.promptAndInstall() } label: {
                 HStack(spacing: 4) {
                     Image(systemName: busy ? "arrow.down.circle" : failed ? "exclamationmark.triangle.fill" : "arrow.up.circle.fill")
-                    Text(updater.state == .downloading ? "İndiriliyor…" : updater.state == .installing ? "Kuruluyor…"
-                         : failed ? "Güncellenemedi" : r.version)
+                    Text(updater.state == .downloading ? L("İndiriliyor…", "Downloading…") : updater.state == .installing ? L("Kuruluyor…", "Installing…")
+                         : failed ? L("Güncellenemedi", "Update failed") : r.version)
                 }
                 .font(.system(size: 10, weight: .bold))
                 .padding(.horizontal, 7).padding(.vertical, 3)
@@ -282,8 +282,8 @@ struct UpdateBadge: View {
             }
             .buttonStyle(.plain)
             .disabled(busy)
-            .help(failed ? "Çentik \(r.version) kurulamadı: \(updater.failure ?? "") — tekrar denemek için tıkla"
-                         : "Yeni sürüm: Çentik \(r.version) — güncellemek için tıkla")
+            .help(failed ? L("Çentik \(r.version) kurulamadı: \(updater.failure ?? "") — tekrar denemek için tıkla", "Couldn't install Çentik \(r.version): \(updater.failure ?? "") — click to try again")
+                         : L("Yeni sürüm: Çentik \(r.version) — güncellemek için tıkla", "New version: Çentik \(r.version) — click to update"))
         }
     }
 }
@@ -293,28 +293,28 @@ struct UpdateSettings: View {
     @ObservedObject var updater = Updater.shared
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Güncellemeler").font(.headline)
+            Text(L("Güncellemeler", "Updates")).font(.headline)
             HStack {
-                Text("Sürüm \(updater.current)").foregroundStyle(.secondary)
+                Text(L("Sürüm \(updater.current)", "Version \(updater.current)")).foregroundStyle(.secondary)
                 Spacer()
                 if let r = updater.available {
-                    Button("Çentik \(r.version)'a güncelle") { updater.promptAndInstall() }
+                    Button(L("Çentik \(r.version)'a güncelle", "Update to Çentik \(r.version)")) { updater.promptAndInstall() }
                 } else {
-                    Button(updater.state == .checking ? "Denetleniyor…" : "Şimdi denetle") { Task { await updater.check() } }
+                    Button(updater.state == .checking ? L("Denetleniyor…", "Checking…") : L("Şimdi denetle", "Check now")) { Task { await updater.check() } }
                         .disabled(updater.state == .checking)
                 }
             }
             Button { updater.autoCheck.toggle() } label: {
-                HStack(spacing: 10) { CheckMark(on: updater.autoCheck); Text("Güncellemeleri otomatik denetle"); Spacer() }
+                HStack(spacing: 10) { CheckMark(on: updater.autoCheck); Text(L("Güncellemeleri otomatik denetle", "Check for updates automatically")); Spacer() }
                     .contentShape(Rectangle())
             }.buttonStyle(.plain)
             switch updater.state {
             case .failed(let m): Text(m).font(.caption).foregroundStyle(.red).textSelection(.enabled)
-            case .downloading: Text("İndiriliyor…").font(.caption).foregroundStyle(.secondary)
-            case .installing: Text("Kuruluyor, Çentik birazdan yeniden açılacak…").font(.caption).foregroundStyle(.secondary)
+            case .downloading: Text(L("İndiriliyor…", "Downloading…")).font(.caption).foregroundStyle(.secondary)
+            case .installing: Text(L("Kuruluyor, Çentik birazdan yeniden açılacak…", "Installing, Çentik will reopen in a moment…")).font(.caption).foregroundStyle(.secondary)
             default:
                 if updater.available == nil, let l = updater.lastCheck {
-                    Text("Güncel ✓ (son denetim \(l.formatted(.dateTime.hour().minute().locale(Locale(identifier: "tr_TR")))))")
+                    Text(L("Güncel ✓ (son denetim \(l.formatted(.dateTime.hour().minute().locale(Lang.locale))))", "Up to date ✓ (checked \(l.formatted(.dateTime.hour().minute().locale(Lang.locale))))"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }

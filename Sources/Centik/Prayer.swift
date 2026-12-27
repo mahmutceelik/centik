@@ -72,8 +72,9 @@ final class PrayerStore: ObservableObject {
         let mins = Int(ceil(p.date.timeIntervalSince(now) / 60))
         let h = mins / 60, m = mins % 60
         let suffix = Self.dativeSuffix(p.name)
-        if h == 0 { return "\(p.name)\(suffix) \(m) dk" }
-        return m == 0 ? "\(p.name)\(suffix) \(h) sa" : "\(p.name)\(suffix) \(h) sa \(m) dk"
+        if h == 0 { return L("\(p.name)\(suffix) \(m) dk", "\(p.name) in \(m) min") }
+        return m == 0 ? L("\(p.name)\(suffix) \(h) sa", "\(p.name) in \(h) h")
+                      : L("\(p.name)\(suffix) \(h) sa \(m) dk", "\(p.name) in \(h) h \(m) min")
     }
 
     /// Türkçe yönelme eki: Akşam'a, Öğle'ye, Güneş'e, İmsak'a…
@@ -106,7 +107,7 @@ final class PrayerStore: ObservableObject {
         async let a = fetch(day: d)
         async let b = fetch(day: tmr)
         let (t1, t2) = await (a, b)
-        if let t1 { today = t1; loadedDay = Self.dayKey(d); error = nil } else { error = "Vakitler alınamadı" }
+        if let t1 { today = t1; loadedDay = Self.dayKey(d); error = nil } else { error = L("Vakitler alınamadı", "Couldn't load prayer times") }
         if let t2 { tomorrow = t2 }
         tick()
     }
@@ -142,8 +143,8 @@ final class PrayerStore: ObservableObject {
         guard let timings else { return nil }
 
         // Diyanet'teki "İmsak" = API'deki Fajr
-        let order: [(String, String)] = [("İmsak", "Fajr"), ("Güneş", "Sunrise"), ("Öğle", "Dhuhr"),
-                                         ("İkindi", "Asr"), ("Akşam", "Maghrib"), ("Yatsı", "Isha")]
+        let order: [(String, String)] = [(L("İmsak", "Fajr"), "Fajr"), (L("Güneş", "Sunrise"), "Sunrise"), (L("Öğle", "Dhuhr"), "Dhuhr"),
+                                         (L("İkindi", "Asr"), "Asr"), (L("Akşam", "Maghrib"), "Maghrib"), (L("Yatsı", "Isha"), "Isha")]
         let cal = Calendar.current
         return order.compactMap { name, apiKey in
             guard let raw = timings[apiKey]?.split(separator: " ").first else { return nil }
@@ -182,14 +183,14 @@ struct PrayerWidget: View {
                     Text(prayer.countdownText(to: n))
                         .font(.system(size: 15, weight: .semibold).monospacedDigit())
                 } else {
-                    Text(prayer.error ?? "Yükleniyor…").font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
+                    Text(prayer.error ?? L("Yükleniyor…", "Loading…")).font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
                 }
                 Spacer()
                 if nativeControls {
-                    Toggle("Çentikte hatırlat", isOn: $prayer.notifyInNotch)
+                    Toggle(L("Çentikte hatırlat", "Remind me in the notch"), isOn: $prayer.notifyInNotch)
                         .toggleStyle(.switch).controlSize(.mini)
                         .font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
-                        .help("Vakte \(PrayerStore.alertWindow) dakika kala kapalı çentikte geri sayım göster")
+                        .help(L("Vakte \(PrayerStore.alertWindow) dakika kala kapalı çentikte geri sayım göster", "Show a countdown in the closed notch \(PrayerStore.alertWindow) minutes before"))
                     Menu {
                         ForEach(PrayerStore.cities, id: \.self) { c in
                             Button(c) { prayer.city = c }
@@ -218,7 +219,7 @@ struct PrayerWidget: View {
                 .foregroundStyle(isNext ? gold : .white.opacity(0.6))
             Text(p.date, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
                 .font(.system(size: 17, weight: .semibold).monospacedDigit())
-                .environment(\.locale, Locale(identifier: "tr_TR"))
+                .environment(\.locale, Lang.locale)
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -239,11 +240,11 @@ struct PrayerActivityView: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(gold)
             Spacer()
-            Text("\(alert.minutes) dk")
+            Text(L("\(alert.minutes) dk", "\(alert.minutes) min"))
                 .font(.system(size: 12, weight: .semibold).monospacedDigit())
                 .foregroundStyle(gold)
         }
         .frame(height: height)
-        .help("\(alert.name)\(PrayerStore.dativeSuffix(alert.name)) \(alert.minutes) dk")
+        .help(L("\(alert.name)\(PrayerStore.dativeSuffix(alert.name)) \(alert.minutes) dk", "\(alert.name) in \(alert.minutes) min"))
     }
 }

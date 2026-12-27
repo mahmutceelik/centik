@@ -84,7 +84,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { _ = await Snapshot.runIfRequested(); NSApp.terminate(nil) }
             return
         }
-        Lang.syncSystemLanguage()
         createPanel()
         PlacesWindow.store = state.places
         if demoMode {

@@ -542,6 +542,10 @@ enum MarketPickerWindow {
     }
 }
 
+private func centered(_ size: NSSize, in area: NSRect) -> NSPoint {
+    NSPoint(x: area.midX - size.width / 2, y: max(area.minY, area.midY - size.height / 2))
+}
+
 /// Sayfa değişince pencereyi içeriğe göre yeniden boyutlandır
 @MainActor
 private func resizeToFit(_ window: NSWindow?) {
@@ -549,9 +553,8 @@ private func resizeToFit(_ window: NSWindow?) {
         guard let w = window, let v = w.contentView else { return }
         let size = v.fittingSize
         var f = w.frame
-        f.origin.y += f.height - (size.height + (f.height - v.frame.height))
         f.size = NSSize(width: size.width, height: size.height + (f.height - v.frame.height))
-        f.origin.x = w.frame.midX - f.width / 2
+        if let s = w.screen?.visibleFrame { f.origin = centered(f.size, in: s) }
         w.setFrame(f, display: true, animate: true)
     }
 }
@@ -571,7 +574,7 @@ private func makeWindow(title: String, view: some View) -> NSWindow {
 private func present(_ w: NSWindow) {
     // Pencereyi çentiğin olduğu ekranda aç: harici ekranda açılırsa turdaki "fareyi çentiğe götür" orada çalışmaz
     if !w.isVisible, let s = (NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main)?.visibleFrame {
-        w.setFrameOrigin(NSPoint(x: s.midX - w.frame.width / 2, y: max(s.minY, s.midY - w.frame.height / 2)))
+        w.setFrameOrigin(centered(w.frame.size, in: s))
     }
     NSApp.activate(ignoringOtherApps: true)
     w.makeKeyAndOrderFront(nil)

@@ -78,6 +78,12 @@ spctl -a -vv -t install "$DMG"
 cp "$DMG" "build/Centik-$VERSION.dmg"
 cp "$DMG" build/Centik.dmg
 # Homebrew tarifini yeni sürüme getir (sürüm yayınlandıktan sonra PR ile gönder)
-SHA="$(shasum -a 256 "$DMG" | cut -d' ' -f1)"
-sed -i '' -E "s/^  version \".*\"/  version \"$VERSION\"/; s/^  sha256 \".*\"/  sha256 \"$SHA\"/" Casks/centik.rb
+if gh release view "v$VERSION" >/dev/null 2>&1; then
+  echo "v$VERSION zaten yayında: Homebrew tarifi değiştirilmedi (yayındaki .dmg'nin özeti kalmalı)"
+else
+  SHA="$(shasum -a 256 "$DMG" | cut -d' ' -f1)"
+  sed -i '' -E "s/^  version \".*\"/  version \"$VERSION\"/; s/^  sha256 \".*\"/  sha256 \"$SHA\"/" Casks/centik.rb
+  grep -qF "  version \"$VERSION\"" Casks/centik.rb && grep -qF "  sha256 \"$SHA\"" Casks/centik.rb \
+    || { echo "Casks/centik.rb güncellenemedi"; exit 1; }
+fi
 echo "Hazır, uyarısız kurulum: build/Centik-$VERSION.dmg"

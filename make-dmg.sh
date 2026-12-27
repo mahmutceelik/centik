@@ -9,13 +9,12 @@ VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Support/
 STAGE="$(mktemp -d -t centik-dmg)"
 DMG="${DMG_OUT:-build/Centik-$VERSION.dmg}"   # release.sh başka yere yazdırır
 trap 'rm -rf "$STAGE"' EXIT
-rm -rf "$STAGE" "$DMG"
-mkdir -p "$STAGE"
-ditto --norsrc --noextattr "${APP_PATH:-build/Çentik.app}" "$STAGE/Çentik.app"
-codesign --verify --deep --strict "$STAGE/Çentik.app"
-ln -s /Applications "$STAGE/Uygulamalar"
+mkdir -p "$STAGE/icerik"
+ditto --norsrc --noextattr "${APP_PATH:-build/Çentik.app}" "$STAGE/icerik/Çentik.app"
+codesign --verify --deep --strict "$STAGE/icerik/Çentik.app"
+ln -s /Applications "$STAGE/icerik/Uygulamalar"
 if [[ -n "$NOTARIZED" ]]; then
-cat > "$STAGE/Kurulum - Önce Oku.txt" <<'TXT'
+cat > "$STAGE/icerik/Kurulum - Önce Oku.txt" <<'TXT'
 ÇENTİK — KURULUM
 
 1) Çentik.app'i yandaki "Uygulamalar" klasörüne sürükle.
@@ -32,7 +31,7 @@ Kaldırmak için: Menü çubuğundaki Çentik simgesi → Çentik'ten Çık, son
 Uygulamalar'dan Çentik'i Çöp Sepeti'ne at.
 TXT
 else
-cat > "$STAGE/Kurulum - Önce Oku.txt" <<'TXT'
+cat > "$STAGE/icerik/Kurulum - Önce Oku.txt" <<'TXT'
 ÇENTİK — KURULUM
 
 1) Çentik.app'i yandaki "Uygulamalar" klasörüne sürükle.
@@ -55,8 +54,9 @@ Kaldırmak için: Menü çubuğundaki Çentik simgesi → Çentik'ten Çık, son
 Uygulamalar'dan Çentik'i Çöp Sepeti'ne at.
 TXT
 fi
-hdiutil create -volname "Çentik $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
+# Önce geçici klasörde oluştur: hata olursa eldeki sağlam .dmg silinmez, yarım dosya kalmaz
+hdiutil create -volname "Çentik $VERSION" -srcfolder "$STAGE/icerik" -fs HFS+ -format UDZO "$STAGE/yeni.dmg" >/dev/null
+mv -f "$STAGE/yeni.dmg" "$DMG"
 # Sürümden bağımsız sabit indirme bağlantısı için
 [[ -n "$DMG_OUT" ]] || cp "$DMG" build/Centik.dmg
-rm -rf "$STAGE"
 echo "Hazır: ${DMG:a} ($(du -h "$DMG" | cut -f1))"

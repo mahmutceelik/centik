@@ -30,6 +30,13 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         loginItem.target = self
         menu.addItem(loginItem)
         menu.addItem(.separator())
+        let bug = NSMenuItem(title: "Sorun Bildir…", action: #selector(reportBug), keyEquivalent: "")
+        bug.target = self
+        menu.addItem(bug)
+        let idea = NSMenuItem(title: "Öneri Yaz…", action: #selector(suggest), keyEquivalent: "")
+        idea.target = self
+        menu.addItem(idea)
+        menu.addItem(.separator())
         let quit = NSMenuItem(title: "Çentik'ten Çık", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
         item.menu = menu
@@ -70,6 +77,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         }
     }
 
+    @objc private func reportBug() { Feedback.reportBug() }
+    @objc private func suggest() { Feedback.suggest() }
     @objc private func openSettings() { SettingsWindow.show() }
 
     @objc private func toggleLogin() {

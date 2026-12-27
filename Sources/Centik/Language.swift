@@ -19,6 +19,14 @@ enum Lang: String, CaseIterable {
         return first
     }
 
+    /// macOS'un Çentik adına gösterdiği pencereler (izin soruları, renk seçici) de aynı dilde olsun:
+    /// uygulamaya özel dil, Sistem Ayarları'ndaki gibi AppleLanguages ile belirlenir
+    static func syncSystemLanguage(_ l: Lang = choice) {
+        let d = UserDefaults.standard, k = "AppleLanguages"
+        if l == .auto { return }
+        if d.stringArray(forKey: k)?.first?.hasPrefix(l.rawValue) != true { d.set([l.rawValue], forKey: k) }
+    }
+
     /// Uygulama açıkken değişmez; seçim değişince Çentik yeniden açılır.
     /// `--dil tr|en` ile geçici olarak seçilebilir (ekran görüntüsü, test).
     static let isTurkish: Bool = {
@@ -46,12 +54,15 @@ enum Lang: String, CaseIterable {
     /// Seçimi kaydet ve Çentik'i yeni dille yeniden aç
     @MainActor static func select(_ l: Lang) {
         guard l != choice else { return }
-        UserDefaults.standard.set(l.rawValue, forKey: key)
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
         p.arguments = ["-c", "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; open \"$2\"", "sh",
                        String(ProcessInfo.processInfo.processIdentifier), Bundle.main.bundlePath]
         guard (try? p.run()) != nil else { return }
+        // Seçimi ancak yeniden açılış hazırsa kaydet
+        UserDefaults.standard.set(l.rawValue, forKey: key)
+        if l == .auto { UserDefaults.standard.removeObject(forKey: "AppleLanguages") }
+        syncSystemLanguage(l)
         NSApp.terminate(nil)
     }
 }

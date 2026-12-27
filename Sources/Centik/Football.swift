@@ -5,6 +5,9 @@ import SwiftUI
 struct Team: Codable, Equatable, Identifiable, Hashable {
     let id: String
     let name: String
+    // Ad arayüz diline göre değişebilir; takımı kimliği belirler
+    static func == (a: Team, b: Team) -> Bool { a.id == b.id }
+    func hash(into h: inout Hasher) { h.combine(id) }
     var logo: URL { URL(string: "https://a.espncdn.com/i/teamlogos/soccer/500/\(id).png")! }
 }
 

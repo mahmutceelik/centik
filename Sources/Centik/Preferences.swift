@@ -43,6 +43,7 @@ final class Preferences: ObservableObject {
         onboarded = d.bool(forKey: "prefs.onboarded")
         showQuote = d.object(forKey: "prefs.quote") as? Bool ?? true
         favoriteTeam = d.data(forKey: "prefs.team").flatMap { try? JSONDecoder().decode(Team.self, from: $0) }
+            .map { t in Teams.all.first { $0.id == t.id } ?? t }   // ad, seçili dilde
         teamAsked = d.bool(forKey: "prefs.teamAsked")
         marketItems = d.stringArray(forKey: "prefs.market") ?? Catalog.defaults
         // v0.9: mevcut kullanıcılar için Hava bölümünü bir kez aç

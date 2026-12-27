@@ -162,8 +162,9 @@ final class PlacesStore: NSObject, ObservableObject, CLLocationManagerDelegate {
 
     static func icon(for name: String) -> String {
         let n = name.lowercased(with: Locale(identifier: "tr_TR"))
-        if n == "ev" || n.hasPrefix("ev ") || n.contains(" ev") || n.contains("evi") || n.contains("home") { return "house.fill" }
-        if n.contains("iş") || n.contains("is") || n.contains("ofis") || n.contains("work") || n.contains("office") { return "briefcase.fill" }
+        let words = n.split { !$0.isLetter }
+        if words.contains(where: { w in w == "ev" || w == "home" || ["evi", "evd", "eve", "evl"].contains(where: w.hasPrefix) }) { return "house.fill" }
+        if words.contains(where: { $0.hasPrefix("iş") || $0 == "is" || $0 == "isyeri" }) || n.contains("ofis") || n.contains("work") || n.contains("office") { return "briefcase.fill" }
         if n.contains("okul") || n.contains("kampüs") || n.contains("school") || n.contains("campus") { return "graduationcap.fill" }
         if n.contains("spor") || n.contains("gym") { return "figure.run" }
         return "mappin.circle.fill"

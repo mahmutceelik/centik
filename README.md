@@ -4,6 +4,8 @@
 
 MacBook'unun çentiğini (notch) işe yarar bir panele çeviren, **baştan sona Türkçe**, açık kaynak bir macOS uygulaması.
 
+**✅ Apple onaylı:** Developer ID ile imzalı, Apple tarafından notarize edildi · **Windows sürümü geliyor**
+
 **🌐 Tanıtım sitesi: [mahmutceelik.github.io/centik](https://mahmutceelik.github.io/centik/)** · **Beğendiysen ⭐ vererek destek ol** — daha çok kişinin bulmasını sağlar.
 Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 
@@ -50,7 +52,7 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 |---|---|
 | ![](docs/hosgeldin.png) | ![](docs/ayarlar.png) |
 
-## Özellikler (v0.13)
+## Özellikler (v1.0)
 - **Müzik / video:** Spotify, Apple Müzik, Chrome, Safari, YouTube… sistemde ne çalıyorsa; oynat/duraklat, ileri, geri
 - **Yapay Zekâ:** Claude Code ve Codex ne yapıyor? Çentikte canlı: "Düzenliyor: dosya.swift", "Komut: npm test", **"Onay bekliyor"**, **"Bitti ✓"** (sesli). Ayarlar'dan tek tıkla bağlan; hook'lar durumu yalnızca bu Mac'e bildirir. **Kullanım**: 5 saatlik pencere (sıfırlanma saatiyle), bugün ve son 7 gün token kullanımı — Claude Code'un yerel kayıtlarından
 - **Hareket:** Apple Watch'taki gibi; uzun süre ara vermeden kullanınca çentikte "🧍 Kalk", mola verince "Aferin". Odakta, toplantıda (mikrofon/kamera açık) ve gece rahatsız etmez; izin gerektirmez
@@ -70,16 +72,17 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 - **Açılış turu:** Çentik nasıl açılır, hangi bölümler görünsün, izinler ne işe yarar; menüden yeniden açılabilir
 - **Kişiselleştirme:** İlk açılışta bölüm ve takım seçimi; Ayarlar'dan sıra, açma/kapama, arka plan rengi
 - **Otomatik güncelleme:** Yeni sürüm çıkınca panelde ve menü çubuğunda haber verir; "Şimdi güncelle" ile indirir, doğrular, kurar ve yeniden açar (v0.12 ve sonrası)
-- **Menü çubuğu:** Ayarlar, güncellemeleri denetle, girişte başlat, çıkış
+- **Menü çubuğu:** Ayarlar, güncellemeleri denetle, girişte başlat, sorun bildir / öneri yaz, çıkış
 
 ## İndir ve kur
 1. [Releases](../../releases) sayfasından `Centik-x.y.z.dmg` dosyasını indir, aç.
 2. **Çentik**'i **Uygulamalar** klasörüne sürükle.
-3. İlk açılışta macOS uyarı verir (uygulama henüz Apple tarafından notarize edilmedi):
-   **Sistem Ayarları → Gizlilik ve Güvenlik → "Yine de Aç"**. Bir kez yeterli.
+3. Aç. Çentik, Apple Developer sertifikasıyla imzalıdır ve Apple tarafından notarize edilmiştir; macOS "internetten indirildi" diye sorarsa **Aç**'a bas.
 4. Sonraki sürümler **kendiliğinden** gelir: panelde yeşil sürüm rozeti çıkınca tıkla, "Şimdi güncelle". (v0.11 ve öncesini kullanıyorsan bir kez elle güncellemen gerekiyor.)
 
 Gereksinim: macOS 14+, Intel ve Apple Silicon (evrensel).
+
+**Windows:** Windows sürümü geliyor, henüz indirilebilir bir sürüm yok. Çıkınca haber almak için bu depoda **Watch → Custom → Releases** seçeneğini aç.
 
 ## Derleme
 Xcode gerekmez, Command Line Tools yeterli (`xcode-select --install`).
@@ -87,7 +90,8 @@ Xcode gerekmez, Command Line Tools yeterli (`xcode-select --install`).
 ```bash
 ./install.sh     # derler, /Applications'a kurar ve başlatır
 ./make-dmg.sh    # dağıtım için build/Centik-<sürüm>.dmg üretir
-DEVELOPER_ID="Developer ID Application: …" ./release.sh   # v1.0: imzalı + notarize .dmg (Apple Developer üyeliği gerekir)
+./release.sh   # imzalı + notarize .dmg (Apple Developer üyeliği gerekir)
+PROVA=1 ./release.sh   # sertifikasız deneme
 ```
 
 Sadece derlemek için `./build.sh` (çıktı: `build/Çentik.app`).
@@ -106,9 +110,10 @@ Simgeyi yeniden çizmek için: `swiftc Tools/MakeIcon.swift -o mkicon && ./mkico
 - [x] **v0.10** Claude Code/Codex durumu, Pomodoro odak, ses göstergesi
 - [x] **v0.12** Uygulama içi otomatik güncelleme
 - [x] **v0.13** Hareket hatırlatıcı
+- [x] **v1.0** Apple Developer imzası + notarization (uyarısız kurulum)
+- [ ] **Windows sürümü**
 - [ ] Göz molası (20-20-20) ve su hatırlatıcı
 - [ ] Ajan izin isteğine çentikten İzin Ver / Reddet
-- [ ] **v1.0** Apple Developer imzası + notarization (uyarısız kurulum). Betik hazır: `release.sh`
 - [ ] Canlı maç bildirimi (gol olunca çentikte kısa animasyon)
 - [ ] Homebrew ile kurulum (`brew install --cask centik`)
 
@@ -124,6 +129,7 @@ Simgeyi yeniden çizmek için: `swiftc Tools/MakeIcon.swift -o mkicon && ./mkico
 | `Shelf.swift` | Dosya rafı |
 | `Prayer.swift` | Namaz vakitleri (Aladhan API, Diyanet yöntemi) |
 | `Market.swift` | Piyasa listesi: döviz & altın (truncgil), kripto (CoinGecko), hisse (Yahoo) |
+| `Feedback.swift` | Sorun bildir / öneri yaz (GitHub formları) |
 | `Updater.swift` | Uygulama içi güncelleme (GitHub sürümleri) |
 | `StatusMenu.swift` | Menü çubuğu simgesi, girişte başlat |
 | `Quotes.swift` | Günün sözü listesi, paylaşım görseli |

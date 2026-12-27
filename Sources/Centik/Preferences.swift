@@ -550,15 +550,27 @@ private func centered(_ size: NSSize, in area: NSRect) -> NSPoint {
     NSPoint(x: area.midX - size.width / 2, y: max(area.minY, area.midY - size.height / 2))
 }
 
+/// Çentiğin olduğu ekran; çentiksiz Mac'te menü çubuğunun olduğu ekran
+@MainActor private var notchArea: NSRect? {
+    (NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.screens.first)?.visibleFrame
+}
+
 /// Sayfa değişince pencereyi içeriğe göre yeniden boyutlandır
 @MainActor
 private func resizeToFit(_ window: NSWindow?) {
     DispatchQueue.main.async {
         guard let w = window, let v = w.contentView else { return }
+        v.layoutSubtreeIfNeeded()   // yeni sayfa yerleşmeden ölçülürse eski sayfanın boyu gelir
         let size = v.fittingSize
+        let old = w.frame
         var f = w.frame
         f.size = NSSize(width: size.width, height: size.height + (f.height - v.frame.height))
-        if let s = w.screen?.visibleFrame { f.origin = centered(f.size, in: s) }
+        // Üst kenar ve yatay orta yerinde kalsın; yalnızca ekrandan taşarsa içeri al
+        f.origin = NSPoint(x: old.midX - f.width / 2, y: old.maxY - f.height)
+        if let s = w.screen?.visibleFrame ?? notchArea {
+            f.origin.x = max(s.minX, min(f.origin.x, s.maxX - f.width))
+            f.origin.y = min(max(f.origin.y, s.minY), s.maxY - f.height)
+        }
         w.setFrame(f, display: true, animate: true)
     }
 }
@@ -571,13 +583,15 @@ private func makeWindow(title: String, view: some View) -> NSWindow {
     w.title = title
     w.contentView = host
     w.isReleasedWhenClosed = false
+    // Çentiğin olduğu ekranda aç: harici ekranda açılırsa turdaki "fareyi çentiğe götür" orada çalışmaz
+    if let s = notchArea { w.setFrameOrigin(centered(w.frame.size, in: s)) }
     return w
 }
 
 @MainActor
 private func present(_ w: NSWindow) {
-    // Pencereyi çentiğin olduğu ekranda aç: harici ekranda açılırsa turdaki "fareyi çentiğe götür" orada çalışmaz
-    if !w.isVisible, let s = (NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main)?.visibleFrame {
+    // Kullanıcının bıraktığı yer korunur; pencerenin durduğu ekran artık yoksa geri getir
+    if !NSScreen.screens.contains(where: { $0.frame.intersects(w.frame) }), let s = notchArea {
         w.setFrameOrigin(centered(w.frame.size, in: s))
     }
     NSApp.activate(ignoringOtherApps: true)

@@ -69,6 +69,7 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 - **Takvim:** Apple Takvim + Google Takvim (Mac'e eklenmiş hesapla ya da [doğrudan bağlantıyla](docs/google-takvim.md), deneysel)
 - **Anımsatıcı:** Apple Anımsatıcılar, tek tıkla tamamla
 - **Günün sözü:** 365 söz, bir yıl boyunca tekrar yok; tek tıkla Twitter'da görselli paylaşım
+- **Açılış turu:** Çentik nasıl açılır, hangi bölümler görünsün, izinler ne işe yarar; menüden yeniden açılabilir
 - **Kişiselleştirme:** İlk açılışta bölüm ve takım seçimi; Ayarlar'dan sıra, açma/kapama, arka plan rengi
 - **Otomatik güncelleme:** Yeni sürüm çıkınca panelde ve menü çubuğunda haber verir; "Şimdi güncelle" ile indirir, doğrular, kurar ve yeniden açar (v0.12 ve sonrası)
 - **Menü çubuğu:** Ayarlar, güncellemeleri denetle, girişte başlat, sorun bildir / öneri yaz, çıkış

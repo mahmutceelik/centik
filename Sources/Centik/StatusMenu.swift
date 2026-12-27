@@ -27,6 +27,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         let settings = NSMenuItem(title: "Ayarlar…", action: #selector(openSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
+        let tour = NSMenuItem(title: "Tanıtım Turu…", action: #selector(openTour), keyEquivalent: "")
+        tour.target = self
+        menu.addItem(tour)
         loginItem.target = self
         menu.addItem(loginItem)
         menu.addItem(.separator())
@@ -77,6 +80,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         }
     }
 
+    @objc private func openTour() { OnboardingWindow.show() }
     @objc private func reportBug() { Feedback.reportBug() }
     @objc private func suggest() { Feedback.suggest() }
     @objc private func openSettings() { SettingsWindow.show() }

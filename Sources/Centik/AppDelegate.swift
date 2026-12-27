@@ -195,6 +195,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             state.isOpen = open
         }
         if open {
+            NotificationCenter.default.post(name: .notchOpened, object: nil)
             if state.prefs.isEnabled(.kur) { state.market.refreshIfNeeded() }
             state.agenda.refreshStatus(); state.agenda.reload(); state.agenda.refreshGoogleIfNeeded()
             if state.prefs.isEnabled(.futbol) { state.matches.refreshIfNeeded() }

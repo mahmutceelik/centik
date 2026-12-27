@@ -555,6 +555,7 @@ private func resizeToFit(_ window: NSWindow?) {
         var f = w.frame
         f.origin.y += f.height - (size.height + (f.height - v.frame.height))
         f.size = NSSize(width: size.width, height: size.height + (f.height - v.frame.height))
+        f.origin.x = w.frame.midX - f.width / 2
         w.setFrame(f, display: true, animate: true)
     }
 }
@@ -567,12 +568,15 @@ private func makeWindow(title: String, view: some View) -> NSWindow {
     w.title = title
     w.contentView = host
     w.isReleasedWhenClosed = false
-    w.center()
     return w
 }
 
 @MainActor
 private func present(_ w: NSWindow) {
+    // Pencereyi çentiğin olduğu ekranda aç: harici ekranda açılırsa turdaki "fareyi çentiğe götür" orada çalışmaz
+    if !w.isVisible, let s = (NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main)?.visibleFrame {
+        w.setFrameOrigin(NSPoint(x: s.midX - w.frame.width / 2, y: max(s.minY, s.midY - w.frame.height / 2)))
+    }
     NSApp.activate(ignoringOtherApps: true)
     w.makeKeyAndOrderFront(nil)
 }

@@ -8,34 +8,73 @@
 #        xcrun notarytool store-credentials centik-notary --apple-id <apple-id> --team-id <TEAMID>
 #
 # Kullanım:
-#   DEVELOPER_ID="Developer ID Application: Ad Soyad (TEAMID)" ./release.sh
+#   ./release.sh             # anahtar zincirindeki Developer ID sertifikasını kendisi bulur
+#   PROVA=1 ./release.sh     # sertifikasız deneme: ad-hoc imza, Apple'a hiçbir şey gönderilmez
 set -e
 cd "$(dirname "$0")"
-: "${DEVELOPER_ID:?DEVELOPER_ID ayarlı değil (ör. \"Developer ID Application: Ad Soyad (TEAMID)\")}"
+if [[ -n "$PROVA" ]]; then
+  DEVELOPER_ID="-"; STAMP=()
+else
+  # Sertifikayı parmak iziyle seç: codesign, adında "Ç" gibi harf olan sertifikayı adıyla bulamıyor
+  : "${DEVELOPER_ID:=$(security find-identity -v -p codesigning | awk '/Developer ID Application/{print $2; exit}')}"
+  [[ -n "$DEVELOPER_ID" ]] || { echo "Developer ID Application sertifikası bulunamadı"; exit 1; }
+  STAMP=(--timestamp)
+fi
 PROFILE="${NOTARY_PROFILE:-centik-notary}"
-
-./build.sh
-APP="build/Çentik.app"
 VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Support/Info.plist)
 
+# notarytool reddedilen gönderimde de 0 ile çıkabilir; sonucu "Accepted" mı diye ayrıca denetle
+notarize() {
+  local out id
+  out="$(xcrun notarytool submit "$1" --keychain-profile "$PROFILE" --wait 2>&1)" || { echo "$out"; exit 1; }
+  echo "$out"
+  if ! grep -q "status: Accepted" <<< "$out"; then
+    id="$(awk '/ id: /{print $2; exit}' <<< "$out")"
+    xcrun notarytool log "$id" --keychain-profile "$PROFILE" || true
+    echo "Notarize reddedildi: $1"; exit 1
+  fi
+}
+
+# Uzun derlemeden önce notarize girişini denetle
+if [[ -z "$PROVA" ]] && ! ERR="$(xcrun notarytool history --keychain-profile "$PROFILE" 2>&1)"; then
+  echo "$ERR"
+  echo "Notarize girişi denetlenemedi ('$PROFILE'). Profil yoksa yukarıdaki 3. adımı uygula;"
+  echo "ağ ya da Apple hatasıysa sonra yeniden dene."; exit 1
+fi
+
+./build.sh
+
+# Masaüstü iCloud ile eşitlenince pakete Finder bilgisi eklenip imza bozuluyor → geçici klasörde imzala
+WORK="$(mktemp -d -t centik-release)"
+trap 'rm -rf "$WORK"' EXIT
+APP="$WORK/Çentik.app"
+ditto --norsrc --noextattr "build/Çentik.app" "$APP"
+
 echo "→ İmzalanıyor (hardened runtime)"
-codesign --force --timestamp --options runtime --sign "$DEVELOPER_ID" "$APP/Contents/Resources/MediaBridge.dylib"
-codesign --force --timestamp --options runtime --entitlements Support/Centik.entitlements --sign "$DEVELOPER_ID" "$APP"
+codesign --force $STAMP --options runtime --sign "$DEVELOPER_ID" "$APP/Contents/Resources/MediaBridge.dylib"
+codesign --force $STAMP --options runtime --entitlements Support/Centik.entitlements --sign "$DEVELOPER_ID" "$APP"
 codesign --verify --deep --strict "$APP"
 
-echo "→ Notarize için gönderiliyor (birkaç dakika sürebilir)"
-ZIP="build/Centik-notarize.zip"
-ditto -c -k --keepParent "$APP" "$ZIP"
-xcrun notarytool submit "$ZIP" --keychain-profile "$PROFILE" --wait
-xcrun stapler staple "$APP"
-rm -f "$ZIP"
+if [[ -z "$PROVA" ]]; then
+  echo "→ Notarize için gönderiliyor (birkaç dakika sürebilir)"
+  ditto -c -k --keepParent "$APP" "$WORK/Centik.zip"
+  notarize "$WORK/Centik.zip"
+  xcrun stapler staple "$APP"
+fi
 
 echo "→ .dmg oluşturuluyor"
-SKIP_BUILD=1 ./make-dmg.sh
-DMG="build/Centik-$VERSION.dmg"
+# build/ altındaki hazır .dmg'lere ancak her şey onaylanınca dokun
+DMG="$WORK/Centik-$VERSION.dmg"
+NOTARIZED=1; [[ -z "$PROVA" ]] || NOTARIZED=
+APP_PATH="$APP" DMG_OUT="$DMG" NOTARIZED="$NOTARIZED" SKIP_BUILD=1 ./make-dmg.sh
+if [[ -n "$PROVA" ]]; then
+  cp "$DMG" build/Centik-prova.dmg
+  echo "Prova tamam (dağıtma): build/Centik-prova.dmg"; exit 0
+fi
 codesign --force --timestamp --sign "$DEVELOPER_ID" "$DMG"
-xcrun notarytool submit "$DMG" --keychain-profile "$PROFILE" --wait
+notarize "$DMG"
 xcrun stapler staple "$DMG"
-cp "$DMG" build/Centik.dmg
 spctl -a -vv -t install "$DMG"
-echo "Hazır, uyarısız kurulum: $DMG"
+cp "$DMG" "build/Centik-$VERSION.dmg"
+cp "$DMG" build/Centik.dmg
+echo "Hazır, uyarısız kurulum: build/Centik-$VERSION.dmg"

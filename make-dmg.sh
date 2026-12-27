@@ -8,6 +8,7 @@ VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Support/
 # bu yüzden hazırlık geçici klasörde, genişletilmiş öznitelikler olmadan yapılır
 STAGE="$(mktemp -d -t centik-dmg)"
 DMG="${DMG_OUT:-build/Centik-$VERSION.dmg}"   # release.sh başka yere yazdırır
+trap 'rm -rf "$STAGE"' EXIT
 rm -rf "$STAGE" "$DMG"
 mkdir -p "$STAGE"
 ditto --norsrc --noextattr "${APP_PATH:-build/Çentik.app}" "$STAGE/Çentik.app"

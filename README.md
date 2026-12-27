@@ -94,8 +94,8 @@ Xcode gerekmez, Command Line Tools yeterli (`xcode-select --install`).
 
 ```bash
 ./install.sh     # derler, /Applications'a kurar ve başlatır
-./make-dmg.sh    # dağıtım için build/Centik-<sürüm>.dmg üretir
-./release.sh   # imzalı + notarize .dmg (Apple Developer üyeliği gerekir)
+./make-dmg.sh    # yerel deneme için .dmg (onaysız; yayınlama)
+./release.sh     # yayınlanacak imzalı + notarize .dmg (Apple Developer üyeliği gerekir)
 PROVA=1 ./release.sh   # sertifikasız deneme
 ```
 

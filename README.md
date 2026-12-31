@@ -61,7 +61,7 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 - **Odak:** Pomodoro zamanlayıcısı (15/25/50 dk + mola); kapalı çentikte ilerleme halkası ve kalan süre, bitince ses
 - **Ses:** Müzik sekmesinde ses ayarı ve sessize alma; ses değişince çentikte kısa gösterge
 - **Canlı etkinlik:** Çalarken kapalı çentikte mini kapak ve rengini kapaktan alan Apple tarzı ses dalgası
-- **Maçlar:** Takımını seç (Süper Lig + Avrupa), son ve sıradaki maçlar, maç sırasında çentikte canlı skor. Takım tutmuyorsan bölüm görünmez
+- **Maçlar:** Takımını seç (Süper Lig + Avrupa), son ve sıradaki maçlar. Canlı skor şimdilik yok; sonuç maç bitince gelir. Veri: [TheSportsDB](https://www.thesportsdb.com). Takım tutmuyorsan bölüm görünmez
 - **Raf:** Dosyaları çentiğe sürükle-bırak, sonra istediğin yere sürükleyip çıkar
 - **Pano:** Son kopyaladığın 30 yazı, tek tıkla tekrar panoya (parola yöneticilerinden kopyalananlar alınmaz, diske yazılmaz)
 - **Hava:** Anlık hava, 8 saatlik tahmin ve **şemsiye al / alma** önerisi; 2 saat içinde yağmur başlayacaksa kapalı çentikte ☂️ uyarısı
@@ -144,7 +144,8 @@ Simgeyi yeniden çizmek için: `swiftc Tools/MakeIcon.swift -o mkicon && ./mkico
 | `Updater.swift` | Uygulama içi güncelleme (GitHub sürümleri) |
 | `StatusMenu.swift` | Menü çubuğu simgesi, girişte başlat |
 | `Quotes.swift` | Günün sözü listesi, paylaşım görseli |
-| `Football.swift` | Takım seçimi, maç programı, canlı skor (ESPN) |
+| `Football.swift` | Takım seçimi, maç programı ve sonuçlar |
+| `SportsDB.swift` | Maç verisi: TheSportsDB istemcisi, takım eşleştirme, istek sınırı, önbellek |
 | `Clipboard.swift` | Pano geçmişi |
 | `GoogleCalendar.swift` | Doğrudan Google Takvim (OAuth, Anahtar Zinciri) |
 | `Weather.swift` | Hava durumu, şemsiye kararı (Open-Meteo) |

@@ -208,6 +208,7 @@ struct SettingsView: View {
                     Spacer()
                     Button(prefs.favoriteTeam == nil ? L("Takım seç", "Choose team") : L("Değiştir", "Change")) { TeamPickerWindow.show() }
                 }
+                if prefs.favoriteTeam != nil { SportsDBCredit() }
             }
 
             VStack(alignment: .leading, spacing: 8) {

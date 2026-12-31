@@ -11,7 +11,7 @@
 - **Calendar and Reminders:** today's and tomorrow's events, your to-dos
 - **Shelf and Clipboard:** park files in the notch, reuse text you copied
 - **Travel:** driving time to your saved places, traffic included
-- **Markets and Matches:** currencies, crypto, stocks; your football team's scores
+- **Markets and Matches:** currencies, crypto, stocks; your football team's recent results and upcoming matches (data: [TheSportsDB](https://www.thesportsdb.com))
 - **Weather and Prayer times:** cities in Türkiye only, for now
 
 Çentik follows your macOS language. You can also pick Turkish or English in Settings.

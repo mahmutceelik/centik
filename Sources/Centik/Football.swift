@@ -58,15 +58,19 @@ struct Match: Identifiable, Equatable {
     }
 }
 
-/// Maç programı: ESPN'in herkese açık uç noktaları (anahtarsız). Tüm turnuvalar (lig, kupa, Avrupa).
+/// Maç programı: TheSportsDB'nin ücretsiz, herkese açık v1 API'si. Lig, kupa ve Avrupa maçları.
+/// Canlı skor ücretsiz katmanda yok: maç, bitince sonucuyla "Son maçlar"a geçer.
+/// Takım id'leri ESPN'inkidir (kayıtlı seçimler ve logolar buna bağlı); eşleştirme `SportsDB.ids`'te.
 @MainActor
 final class MatchStore: ObservableObject {
     @Published private(set) var past: [Match] = []
     @Published private(set) var upcoming: [Match] = []
     @Published private(set) var loading = false
     @Published private(set) var error: String?
-    private var lastFetch: Date?
+    private var nextFetch = Date.distantPast
+    private var generation = 0   // takım değişince süren yükleme bırakılır
     private var timer: Timer?
+    private var task: Task<Void, Never>?
 
     /// Ekran görüntüsü/demo için tercihleri değiştirmeden takım vermek
     var overrideTeam: Team?
@@ -74,68 +78,70 @@ final class MatchStore: ObservableObject {
     var live: Match? { upcoming.first(where: \.isLive) ?? past.first(where: \.isLive) }
 
     init() {
-        // Maç saatine yakınsa dakikada bir, değilse yarım saatte bir yenile
-        timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                let near = self.upcoming.first.map { abs($0.date.timeIntervalSinceNow) < 3 * 3600 } ?? false
-                if near || self.live != nil { Task { await self.fetch() } } else { self.refreshIfNeeded() }
-            }
+        timer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshIfNeeded() }
         }
         refreshIfNeeded()
     }
 
     func refreshIfNeeded() {
-        if let lastFetch, Date().timeIntervalSince(lastFetch) < 1800 { return }
-        Task { await fetch() }
+        guard Date() >= nextFetch, !loading else { return }
+        task?.cancel()
+        task = Task { await fetch() }
     }
 
-    func reset() { past = []; upcoming = []; lastFetch = nil; Task { await fetch() } }
+    func reset() {
+        generation += 1
+        past = []; upcoming = []; error = nil; loading = false
+        task?.cancel()
+        task = Task { await fetch() }
+    }
 
+    /// Yanıtlar diskte önbelleklenir; çoğu yenileme ağa hiç çıkmaz. Maçlar geldikçe gösterilir.
     func fetch() async {
-        guard let team else { past = []; upcoming = []; return }
-        lastFetch = Date(); loading = true
-        defer { loading = false }
-        let base = "https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/\(team.id)/schedule"
-        async let p = load(base, team: team)
-        async let u = load(base + "?fixture=true", team: team)
-        let (pp, uu) = await (p, u)
-        if pp == nil && uu == nil { error = L("Maç bilgisi alınamadı", "Couldn't load matches"); lastFetch = nil; return }
-        error = nil
-        let all = (pp ?? []) + (uu ?? [])
-        var seen = Set<String>()
-        let unique = all.filter { seen.insert($0.id).inserted }
-        past = unique.filter { $0.state == "post" }.sorted { $0.date > $1.date }
-        upcoming = unique.filter { $0.state != "post" }.sorted { $0.date < $1.date }
+        guard !Task.isCancelled else { return }   // başlamadan iptal edilmiş yükleme
+        guard let team, let id = SportsDB.ids[team.id] else { past = []; upcoming = []; return }
+        let gen = generation
+        nextFetch = Date().addingTimeInterval(1800); loading = true
+        defer { if gen == generation { loading = false } }
+        var all: [Match] = [], failed = false
+        // Önce diskteki (belki eski) maçlar hemen görünsün, sonra yenilensin
+        if past.isEmpty && upcoming.isEmpty { apply(SportsDB.shared.cachedMatches(teamID: id), partial: true) }
+        // Takımın son ve sıradaki iç saha maçı: listesi eksik gelen kupaları da kapsar
+        for path in ["eventslast", "eventsnext"] {
+            guard let events = try? await SportsDB.shared.teamEvents(path, teamID: id) else { failed = true; continue }
+            guard gen == generation else { return }
+            all += events.compactMap { SportsDB.match($0, teamID: id) }
+            apply(all, partial: true)
+        }
+        do {
+            for comp in try await SportsDB.shared.competitions(teamID: id) {
+                let rounds: [SportsDB.Round]
+                do { rounds = try await SportsDB.shared.rounds(of: comp) } catch { failed = true; continue }
+                for r in rounds {
+                    guard gen == generation else { return }
+                    guard let events = try? await SportsDB.shared.events(in: r) else { failed = true; continue }
+                    guard gen == generation else { return }
+                    all += events.compactMap { SportsDB.match($0, teamID: id) }
+                    apply(all, partial: true)
+                }
+            }
+        } catch { failed = true }
+        guard gen == generation, !Task.isCancelled else { return }
+        if failed { nextFetch = Date().addingTimeInterval(600) } else { apply(all, partial: false) }
+        error = !(past.isEmpty && upcoming.isEmpty) ? nil
+            : failed ? L("Maç bilgisi alınamadı", "Couldn't load matches") : L("Gösterilecek maç yok", "No matches to show")
     }
 
-    private func load(_ url: String, team: Team) async -> [Match]? {
-        guard let (data, _) = try? await URLSession.shared.data(from: URL(string: url)!),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let events = json["events"] as? [[String: Any]] else { return nil }
-        let iso = ISO8601DateFormatter()
-        iso.formatOptions = [.withInternetDateTime]
-        let isoNoSec = DateFormatter(); isoNoSec.dateFormat = "yyyy-MM-dd'T'HH:mmX"; isoNoSec.locale = Locale(identifier: "en_US_POSIX")
-        return events.compactMap { e -> Match? in
-            guard let id = e["id"] as? String, let ds = e["date"] as? String,
-                  let date = iso.date(from: ds) ?? isoNoSec.date(from: ds),
-                  let comp = (e["competitions"] as? [[String: Any]])?.first,
-                  let comps = comp["competitors"] as? [[String: Any]], comps.count == 2 else { return nil }
-            let sides: [Match.Side] = comps.map { c in
-                let t = c["team"] as? [String: Any] ?? [:]
-                let tid = t["id"] as? String ?? ""
-                let score: String? = (c["score"] as? [String: Any])?["displayValue"] as? String ?? c["score"] as? String
-                return .init(id: tid, name: Teams.turkishName(id: tid, fallback: t["displayName"] as? String ?? "?"),
-                             score: score, home: (c["homeAway"] as? String) == "home")
-            }
-            guard let us = sides.first(where: { $0.id == team.id }), let them = sides.first(where: { $0.id != team.id }) else { return nil }
-            let status = (comp["status"] as? [String: Any])?["type"] as? [String: Any] ?? [:]
-            let league = (e["league"] as? [String: Any])?["name"] as? String
-                ?? (e["seasonType"] as? [String: Any])?["name"] as? String ?? ""
-            return Match(id: id, date: date, us: us, them: them, competition: Self.turkishCompetition(league),
-                         state: status["state"] as? String ?? "pre",
-                         detail: (comp["status"] as? [String: Any])?["displayClock"] as? String ?? status["shortDetail"] as? String ?? "")
-        }
+    /// `partial`: yükleme sürerken ekrandaki eski maçları silme
+    private func apply(_ matches: [Match], partial: Bool) {
+        var seen = Set<String>()
+        let every = matches + (partial ? past + upcoming : [])
+        // Aynı maçın bitmiş hâli önce: eski bir "sıradaki" yanıtı sonucu gizlemesin
+        let unique = (every.filter { $0.state == "post" } + every.filter { $0.state != "post" }).filter { seen.insert($0.id).inserted }
+        let old = Date().addingTimeInterval(-4 * 3600)   // saati geçmiş ama oynanmamış (ertelenmiş) maçlar
+        past = unique.filter { $0.state == "post" }.sorted { $0.date > $1.date }
+        upcoming = unique.filter { $0.state != "post" && $0.date > old }.sorted { $0.date < $1.date }
     }
 
     static func turkishCompetition(_ s: String) -> String {
@@ -146,12 +152,13 @@ final class MatchStore: ObservableObject {
         if l.contains("conference") { return L("Konferans Ligi", "Conference League") }
         if l.contains("turkish cup") || l.contains("türkiye") { return L("Türkiye Kupası", "Turkish Cup") }
         if l.contains("super cup") { return L("Süper Kupa", "Super Cup") }
+        for name in ["Premier League", "La Liga", "Bundesliga", "Serie A", "Ligue 1"] where l.hasSuffix(name.lowercased()) { return name }
         if l.contains("friendly") { return L("Hazırlık", "Friendly") }
         return s
     }
 
     /// Ekran görüntüsü modu için
-    func setDemo(past: [Match], upcoming: [Match]) { self.past = past; self.upcoming = upcoming; lastFetch = Date() }
+    func setDemo(past: [Match], upcoming: [Match]) { self.past = past; self.upcoming = upcoming; nextFetch = Date().addingTimeInterval(1800) }
 }
 
 // MARK: - Görünümler
@@ -261,6 +268,16 @@ struct LiveMatchView: View {
     }
 }
 
+/// Kaynak belirtmek TheSportsDB'nin kullanım şartı; kaldırma.
+struct SportsDBCredit: View {
+    var body: some View {
+        Button { NSWorkspace.shared.open(URL(string: "https://www.thesportsdb.com")!) } label: {
+            Text(L("Maç verisi: TheSportsDB", "Match data: TheSportsDB")).underline().font(.caption).foregroundStyle(.secondary)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 // MARK: - Takım seçimi
 
 struct TeamPickerView: View {
@@ -271,8 +288,9 @@ struct TeamPickerView: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(L("Hangi takımı tutuyorsun? ⚽️", "Which team do you support? ⚽️")).font(.system(size: 22, weight: .bold))
-                Text(L("Geçmiş ve gelecek maçlarını, maç sırasında da canlı skoru çentikte gösterelim.", "See past and upcoming matches, and live scores in the notch during a game."))
+                Text(L("Son ve sıradaki maçlarını çentikte gösterelim. Canlı skor yok; sonuç maç bitince gelir.", "See recent and upcoming matches in the notch. No live scores; results arrive after the game."))
                     .foregroundStyle(.secondary)
+                SportsDBCredit()
             }
             section("Süper Lig", Teams.superLig)
             section(L("Avrupa", "Europe"), Teams.europe)

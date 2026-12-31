@@ -29,7 +29,12 @@ enum Snapshot {
         state.music.setArtwork(art)
         DemoData.apply(to: state)
         state.matches.overrideTeam = Teams.superLig[0]
-        await state.matches.fetch()
+        // Maç kaynağının istek sınırı var: önbellek boşsa gelen kadarıyla yetin
+        Task { await state.matches.fetch() }
+        for _ in 0..<100 {
+            try? await Task.sleep(for: .milliseconds(200))
+            if !state.matches.loading { break }
+        }
         await state.weather.loadDemo(city: "İstanbul")
         let now = Date()
         state.places.setDemo(here: "Şişli, İstanbul", places: [

@@ -110,11 +110,11 @@ final class MusicController: ObservableObject {
 
     private static func appName(_ bundle: String?) -> String {
         switch bundle {
-        case "com.apple.Music": return "Apple Müzik"
+        case "com.apple.Music": return L("Apple Müzik", "Apple Music")
         case "com.spotify.client": return "Spotify"
         case "com.google.Chrome": return "Google Chrome"
         case "com.apple.Safari": return "Safari"
-        case nil: return "Medya"
+        case nil: return L("Medya", "Media")
         default:
             if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle!) {
                 return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
@@ -179,7 +179,7 @@ final class MusicController: ObservableObject {
         guard let out = NSAppleScript(source: src)?.executeAndReturnError(&err).stringValue, err == nil else { return nil }
         let parts = out.components(separatedBy: "||")
         guard parts.count >= 3 else { return nil }
-        return NowPlaying(appName: app == "Music" ? "Apple Müzik" : app, bundleID: bundle,
+        return NowPlaying(appName: app == "Music" ? L("Apple Müzik", "Apple Music") : app, bundleID: bundle,
                           title: parts[1], artist: parts[2], isPlaying: parts[0] == "playing")
     }
 
@@ -253,8 +253,8 @@ struct MusicWidget: View {
         } else {
             VStack(spacing: 6) {
                 Image(systemName: "music.note.list").font(.system(size: 26)).foregroundStyle(.white.opacity(0.4))
-                Text("Şu an bir şey çalmıyor").font(.system(size: 13, weight: .medium))
-                Text("Spotify, Apple Müzik, Chrome veya Safari'de bir şey oynat")
+                Text(L("Şu an bir şey çalmıyor", "Nothing is playing")).font(.system(size: 13, weight: .medium))
+                Text(L("Spotify, Apple Müzik, Chrome veya Safari'de bir şey oynat", "Play something in Spotify, Apple Music, Chrome or Safari"))
                     .font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
             }
         }

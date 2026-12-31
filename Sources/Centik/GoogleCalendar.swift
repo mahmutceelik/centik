@@ -32,7 +32,7 @@ final class GoogleCalendar: ObservableObject {
 
     func connect() {
         guard !clientID.isEmpty, !clientSecret.isEmpty else {
-            status = "Önce istemci kimliği ve sırrını gir"; return
+            status = L("Önce istemci kimliği ve sırrını gir", "Enter the client ID and secret first"); return
         }
         let verifier = Self.randomString(64)
         let challenge = Data(SHA256.hash(data: Data(verifier.utf8))).base64URL
@@ -46,8 +46,8 @@ final class GoogleCalendar: ObservableObject {
                 conn.receive(minimumIncompleteLength: 1, maximumLength: 16_384) { data, _, _, _ in
                     let req = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
                     let ok = req.contains("code=")
-                    let html = ok ? "<h2>Çentik Google Takvim'e bağlandı ✅</h2><p>Bu sekmeyi kapatabilirsin.</p>"
-                                  : "<h2>Bağlantı tamamlanamadı</h2>"
+                    let html = ok ? L("<h2>Çentik Google Takvim'e bağlandı ✅</h2><p>Bu sekmeyi kapatabilirsin.</p>", "<h2>Çentik is connected to Google Calendar ✅</h2><p>You can close this tab.</p>")
+                                  : L("<h2>Bağlantı tamamlanamadı</h2>", "<h2>Couldn't connect</h2>")
                     let resp = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\n\r\n<html><body style='font-family:-apple-system;text-align:center;padding-top:80px'>\(html)</body></html>"
                     conn.send(content: Data(resp.utf8), completion: .contentProcessed { _ in conn.cancel() })
                     MainActor.assumeIsolated { self?.handleRedirect(req, verifier: verifier, state: state) }
@@ -58,9 +58,9 @@ final class GoogleCalendar: ObservableObject {
                 MainActor.assumeIsolated { self?.openConsent(port: port, challenge: challenge, state: state) }
             }
             l.start(queue: .main)
-            status = "Tarayıcıda Google izni bekleniyor…"
+            status = L("Tarayıcıda Google izni bekleniyor…", "Waiting for Google permission in your browser…")
         } catch {
-            status = "Yerel bağlantı açılamadı: \(error.localizedDescription)"
+            status = L("Yerel bağlantı açılamadı: \(error.localizedDescription)", "Couldn't open the local connection: \(error.localizedDescription)")
         }
     }
 
@@ -91,7 +91,7 @@ final class GoogleCalendar: ObservableObject {
               let comps = URLComponents(string: "http://x" + path),
               let code = comps.queryItems?.first(where: { $0.name == "code" })?.value,
               comps.queryItems?.first(where: { $0.name == "state" })?.value == state else {
-            status = "İzin verilmedi ya da iptal edildi"; return
+            status = L("İzin verilmedi ya da iptal edildi", "Permission was declined or cancelled"); return
         }
         Task {
             let body = [
@@ -99,19 +99,19 @@ final class GoogleCalendar: ObservableObject {
                 "redirect_uri": redirectURI, "grant_type": "authorization_code", "code_verifier": verifier,
             ]
             guard let json = await tokenRequest(body), let refreshToken = json["refresh_token"] as? String else {
-                status = "Token alınamadı. İstemci kimliği/sırrını kontrol et."; return
+                status = L("Token alınamadı. İstemci kimliği/sırrını kontrol et.", "Couldn't get a token. Check the client ID and secret."); return
             }
             Keychain.set(refreshToken, for: "refreshToken")
             apply(json)
             connected = true
-            status = "Bağlandı"
+            status = L("Bağlandı", "Connected")
             await refresh()
         }
     }
 
     func disconnect() {
         Keychain.delete("refreshToken")
-        accessToken = nil; connected = false; events = []; status = "Bağlantı kesildi"
+        accessToken = nil; connected = false; events = []; status = L("Bağlantı kesildi", "Disconnected")
     }
 
     // MARK: Token
@@ -137,7 +137,7 @@ final class GoogleCalendar: ObservableObject {
         guard let json = await tokenRequest(["client_id": clientID, "client_secret": clientSecret,
                                              "refresh_token": refresh, "grant_type": "refresh_token"]),
               json["access_token"] != nil else {
-            status = "Oturum yenilenemedi, yeniden bağlan"; return nil
+            status = L("Oturum yenilenemedi, yeniden bağlan", "Couldn't renew the session, please reconnect"); return nil
         }
         apply(json)
         return accessToken
@@ -174,7 +174,7 @@ final class GoogleCalendar: ObservableObject {
                 let allDay = s["date"] != nil
                 guard let sd = s["dateTime"].flatMap(iso.date) ?? s["date"].flatMap(dayFmt.date),
                       let ed = en["dateTime"].flatMap(iso.date) ?? en["date"].flatMap(dayFmt.date) else { continue }
-                out.append(.init(id: "g-" + ((e["id"] as? String) ?? UUID().uuidString), title: (e["summary"] as? String) ?? "(Başlıksız)",
+                out.append(.init(id: "g-" + ((e["id"] as? String) ?? UUID().uuidString), title: (e["summary"] as? String) ?? L("(Başlıksız)", "(Untitled)"),
                                  start: sd, end: ed, allDay: allDay, color: color,
                                  calendar: ((c["summary"] as? String) ?? "Google") + " (Google)"))
             }
@@ -229,28 +229,28 @@ struct GoogleCalendarSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Google Takvim (doğrudan)").font(.headline)
-                Text("DENEYSEL").font(.system(size: 9, weight: .bold))
+                Text(L("Google Takvim (doğrudan)", "Google Calendar (direct)")).font(.headline)
+                Text(L("DENEYSEL", "EXPERIMENTAL")).font(.system(size: 9, weight: .bold))
                     .padding(.horizontal, 5).padding(.vertical, 2)
                     .background(Capsule().fill(Color.orange.opacity(0.25)))
             }
             if google.connected {
                 HStack {
-                    Label("Bağlı", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    Label(L("Bağlı", "Connected"), systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                     Spacer()
-                    Button("Bağlantıyı kes") { google.disconnect() }
+                    Button(L("Bağlantıyı kes", "Disconnect")) { google.disconnect() }
                 }
             } else {
-                Text("Google hesabını Mac'e eklemeden bağlanmak için kendi Google Cloud projenden bir \"Masaüstü uygulaması\" OAuth istemcisi oluştur ve bilgilerini gir.")
+                Text(L("Google hesabını Mac'e eklemeden bağlanmak için kendi Google Cloud projenden bir \"Masaüstü uygulaması\" OAuth istemcisi oluştur ve bilgilerini gir.", "To connect without adding your Google account to this Mac, create a \"Desktop app\" OAuth client in your own Google Cloud project and enter its details."))
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                TextField("İstemci kimliği (…apps.googleusercontent.com)", text: $google.clientID)
+                TextField(L("İstemci kimliği (…apps.googleusercontent.com)", "Client ID (…apps.googleusercontent.com)"), text: $google.clientID)
                     .textFieldStyle(.roundedBorder)
-                SecureField("İstemci sırrı", text: $google.clientSecret)
+                SecureField(L("İstemci sırrı", "Client secret"), text: $google.clientSecret)
                     .textFieldStyle(.roundedBorder)
                 HStack {
-                    Button("Google ile bağlan") { google.connect() }
+                    Button(L("Google ile bağlan", "Connect with Google")) { google.connect() }
                         .disabled(google.clientID.isEmpty || google.clientSecret.isEmpty)
-                    Button("Nasıl yapılır?") {
+                    Button(L("Nasıl yapılır?", "How does this work?")) {
                         NSWorkspace.shared.open(URL(string: "https://github.com/mahmutceelik/centik/blob/main/docs/google-takvim.md")!)
                     }
                     .buttonStyle(.link)

@@ -2,6 +2,8 @@ import Foundation
 
 /// TheSportsDB v1 istemcisi (ücretsiz ortak anahtar). İstekleri sınırlar ve diskte önbellekler.
 /// Koşullar: https://www.thesportsdb.com/docs_terms_of_use.php
+/// Ortak anahtarla dağıtım ve `eventsround.php` kullanımı için TheSportsDB'den e-postayla izin alındı
+/// (Aralık 2026). Şartı: kaynak belirtmek (`SportsDBCredit`, README). İstek sınırı IP başınadır.
 /// Görsellerinin lisansı tek tek doğrulanmadığı için armaları kullanılmaz.
 @MainActor
 final class SportsDB {
@@ -69,6 +71,17 @@ final class SportsDB {
                 return (1.75 * 3600..<24 * 3600).contains(now.timeIntervalSince(d))
             }
             return waiting ? 1500 : 6 * 3600
+        }
+    }
+
+    /// Diskteki bütün yanıtlardan takımın maçları, yaşına bakmadan (en yeni yanıt önce). Çok eskileri siler.
+    func cachedMatches(teamID: String) -> [Match] {
+        let files = (try? FileManager.default.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        let dated = files.map { ($0, (try? $0.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast) }
+        return dated.sorted { $0.1 > $1.1 }.flatMap { file, saved -> [Match] in
+            if Date().timeIntervalSince(saved) > 60 * 86400 { try? FileManager.default.removeItem(at: file); return [] }
+            guard file.lastPathComponent.hasPrefix("events"), let data = try? Data(contentsOf: file) else { return [] }
+            return (Self.list(data) ?? []).compactMap { Self.match($0, teamID: teamID) }
         }
     }
 

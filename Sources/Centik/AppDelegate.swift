@@ -61,6 +61,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             return
         }
+        // Geliştirici testi: hangi dil seçilirdi
+        if CommandLine.arguments.contains("--test-dil") {
+            print(Lang.choice.rawValue, L("Türkçe", "English"), Date().formatted(.dateTime.hour().minute().locale(Lang.locale)))
+            exit(0)
+        }
+        // Geliştirici testi: geri bildirim formlarının adresleri
+        if CommandLine.arguments.contains("--test-feedback") {
+            print(Feedback.bugURL); print(Feedback.ideaURL)
+            exit(0)
+        }
         // Geliştirici testi: hook kurulumunu verilen kopya dosyada dene
         if CommandLine.arguments.contains("--test-hooks") {
             do {
@@ -190,6 +200,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             state.isOpen = open
         }
         if open {
+            NotificationCenter.default.post(name: .notchOpened, object: nil)
             if state.prefs.isEnabled(.kur) { state.market.refreshIfNeeded() }
             state.agenda.refreshStatus(); state.agenda.reload(); state.agenda.refreshGoogleIfNeeded()
             if state.prefs.isEnabled(.futbol) { state.matches.refreshIfNeeded() }

@@ -27,12 +27,12 @@ struct Asset: Identifiable, Hashable {
 }
 
 enum Catalog {
-    static let fx: [Asset] = [("USD", "Dolar"), ("EUR", "Euro"), ("GBP", "Sterlin"), ("CHF", "İsviçre Frangı"),
-                              ("JPY", "Japon Yeni"), ("SAR", "Suudi Riyali"), ("AED", "BAE Dirhemi"),
+    static let fx: [Asset] = [("USD", L("Dolar", "US Dollar")), ("EUR", "Euro"), ("GBP", L("Sterlin", "Pound")), ("CHF", L("İsviçre Frangı", "Swiss Franc")),
+                              ("JPY", L("Japon Yeni", "Japanese Yen")), ("SAR", L("Suudi Riyali", "Saudi Riyal")), ("AED", L("BAE Dirhemi", "UAE Dirham")),
                               ("RUB", "Ruble"), ("CNY", "Yuan"), ("AZN", "Manat")]
         .map { Asset(kind: .fx, code: $0.0, name: $0.1) }
-    static let gold: [Asset] = [("GRA", "Gram Altın"), ("CEYREKALTIN", "Çeyrek Altın"), ("YARIMALTIN", "Yarım Altın"),
-                                ("TAMALTIN", "Tam Altın"), ("CUMHURIYETALTINI", "Cumhuriyet Altını")]
+    static let gold: [Asset] = [("GRA", L("Gram Altın", "Gold (gram)")), ("CEYREKALTIN", L("Çeyrek Altın", "Quarter Gold")), ("YARIMALTIN", L("Yarım Altın", "Half Gold")),
+                                ("TAMALTIN", L("Tam Altın", "Full Gold")), ("CUMHURIYETALTINI", L("Cumhuriyet Altını", "Republic Gold"))]
         .map { Asset(kind: .gold, code: $0.0, name: $0.1) }
     static let crypto: [Asset] = [("bitcoin", "Bitcoin"), ("ethereum", "Ethereum"), ("solana", "Solana"),
                                   ("ripple", "XRP"), ("binancecoin", "BNB"), ("dogecoin", "Dogecoin"),
@@ -77,7 +77,7 @@ final class MarketStore: ObservableObject {
         let byID = Dictionary((f + c + s).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let ordered = assets.compactMap { byID[$0.id] } // kullanıcının sırası
         if ordered.isEmpty && !assets.isEmpty {
-            error = "Veriler alınamadı"; lastFetch = nil
+            error = L("Veriler alınamadı", "Couldn't load data"); lastFetch = nil
         } else {
             all = ordered; error = nil; updated = Date()
         }
@@ -130,8 +130,8 @@ final class MarketStore: ObservableObject {
 
     /// 3035031 → "3,04 Mn"
     nonisolated static func compact(_ v: Double) -> String {
-        let tr = Locale(identifier: "tr_TR")
-        if v >= 1_000_000 { return (v / 1_000_000).formatted(.number.precision(.fractionLength(2)).locale(tr)) + " Mn" }
+        let tr = Lang.locale
+        if v >= 1_000_000 { return (v / 1_000_000).formatted(.number.precision(.fractionLength(2)).locale(tr)) + L(" Mn", " M") }
         return v.formatted(.number.precision(.fractionLength(0)).locale(tr))
     }
 }
@@ -139,12 +139,12 @@ final class MarketStore: ObservableObject {
 struct MarketWidget: View {
     @ObservedObject var market: MarketStore
     var scrolls = true
-    private let tr = Locale(identifier: "tr_TR")
+    private let tr = Lang.locale
 
     var body: some View {
         if market.all.isEmpty {
             VStack(spacing: 8) {
-                Text(market.error ?? (Preferences.shared.marketItems.isEmpty ? "Listen boş" : "Yükleniyor…"))
+                Text(market.error ?? (Preferences.shared.marketItems.isEmpty ? L("Listen boş", "Your list is empty") : L("Yükleniyor…", "Loading…")))
                     .font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
                 if Preferences.shared.marketItems.isEmpty { editButton }
             }
@@ -156,7 +156,7 @@ struct MarketWidget: View {
                 } else { grid }
                 HStack {
                     if let u = market.updated {
-                        Text("Son güncelleme: \(u.formatted(.dateTime.hour().minute().locale(tr)))")
+                        Text(L("Son güncelleme: \(u.formatted(.dateTime.hour().minute().locale(tr)))", "Updated \(u.formatted(.dateTime.hour().minute().locale(tr)))"))
                             .font(.system(size: 9)).foregroundStyle(.white.opacity(0.35))
                     }
                     Spacer()
@@ -168,7 +168,7 @@ struct MarketWidget: View {
 
     private var editButton: some View {
         Button { MarketPickerWindow.show() } label: {
-            Label("Listeyi düzenle", systemImage: "slider.horizontal.3").font(.system(size: 10, weight: .medium))
+            Label(L("Listeyi düzenle", "Edit list"), systemImage: "slider.horizontal.3").font(.system(size: 10, weight: .medium))
         }
         .buttonStyle(.plain).foregroundStyle(.white.opacity(0.5))
     }
@@ -186,7 +186,7 @@ struct MarketWidget: View {
             HStack(spacing: 4) {
                 Text(q.name).font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
                 Spacer(minLength: 0)
-                Label("%" + abs(q.change).formatted(.number.precision(.fractionLength(2)).locale(tr)),
+                Label(L("%", "") + abs(q.change).formatted(.number.precision(.fractionLength(2)).locale(tr)) + L("", "%"),
                       systemImage: up ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill")
                     .labelStyle(.titleAndIcon)
                     .font(.system(size: 9, weight: .semibold))
@@ -221,20 +221,20 @@ struct MarketPickerView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Piyasa listem").font(.system(size: 20, weight: .bold))
-                Text("Çentikte görmek istediklerini seç. Seçtiğin sırayla görünür.").foregroundStyle(.secondary)
+                Text(L("Piyasa listem", "My market list")).font(.system(size: 20, weight: .bold))
+                Text(L("Çentikte görmek istediklerini seç. Seçtiğin sırayla görünür.", "Choose what to show in the notch. Items appear in the order you pick them.")).foregroundStyle(.secondary)
             }
-            group("Döviz", Catalog.fx)
-            group("Altın", Catalog.gold)
-            group("Kripto", Catalog.crypto)
-            group("Hisse senetleri", Catalog.stocks + custom)
+            group(L("Döviz", "Currencies"), Catalog.fx)
+            group(L("Altın", "Gold"), Catalog.gold)
+            group(L("Kripto", "Crypto"), Catalog.crypto)
+            group(L("Hisse senetleri", "Stocks"), Catalog.stocks + custom)
             HStack {
-                TextField("Başka bir hisse sembolü (ör. SASA.IS, META)", text: $input.text)
+                TextField(L("Başka bir hisse sembolü (ör. SASA.IS, META)", "Another stock symbol (e.g. META, SASA.IS)"), text: $input.text)
                     .textFieldStyle(.roundedBorder)
                     .onSubmit(addSymbol)
-                Button("Ekle", action: addSymbol).disabled(input.text.trimmingCharacters(in: .whitespaces).isEmpty)
+                Button(L("Ekle", "Add"), action: addSymbol).disabled(input.text.trimmingCharacters(in: .whitespaces).isEmpty)
             }
-            Text("Borsa İstanbul hisseleri için sonuna .IS ekle. TradingView ve Apple Borsa izleme listelerini dışarıya açmadığı için listeni buradan kurman gerekiyor.")
+            Text(L("Borsa İstanbul hisseleri için sonuna .IS ekle. TradingView ve Apple Borsa izleme listelerini dışarıya açmadığı için listeni buradan kurman gerekiyor.", "Add .IS to Borsa Istanbul symbols. TradingView and Apple Stocks don't share their watchlists, so you build your list here."))
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

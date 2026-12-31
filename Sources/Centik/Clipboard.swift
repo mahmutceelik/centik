@@ -46,7 +46,7 @@ final class ClipboardStore: ObservableObject {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(item.text, forType: .string)
-        show("Kopyalandı — ⌘V ile yapıştır")
+        show(L("Kopyalandı — ⌘V ile yapıştır", "Copied — paste with ⌘V"))
     }
 
     func remove(_ item: Item) { items.removeAll { $0.id == item.id } }
@@ -68,8 +68,8 @@ struct ClipboardWidget: View {
         if store.items.isEmpty {
             VStack(spacing: 6) {
                 Image(systemName: "doc.on.clipboard").font(.system(size: 24)).foregroundStyle(.white.opacity(0.4))
-                Text("Kopyaladığın yazılar burada görünür").font(.system(size: 13, weight: .medium))
-                Text("Parola yöneticilerinden kopyalananlar alınmaz, hiçbir şey diske yazılmaz")
+                Text(L("Kopyaladığın yazılar burada görünür", "Text you copy shows up here")).font(.system(size: 13, weight: .medium))
+                Text(L("Parola yöneticilerinden kopyalananlar alınmaz, hiçbir şey diske yazılmaz", "Copies from password managers are skipped, and nothing is written to disk"))
                     .font(.system(size: 11)).foregroundStyle(.white.opacity(0.5))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -80,10 +80,10 @@ struct ClipboardWidget: View {
                         Label(t, systemImage: "checkmark.circle.fill").font(.system(size: 10, weight: .medium))
                             .foregroundStyle(.green.opacity(0.9))
                     } else {
-                        Text("Tıkla, tekrar kopyalansın").font(.system(size: 10)).foregroundStyle(.white.opacity(0.4))
+                        Text(L("Tıkla, tekrar kopyalansın", "Click to copy again")).font(.system(size: 10)).foregroundStyle(.white.opacity(0.4))
                     }
                     Spacer()
-                    Button("Temizle") { store.clear() }.buttonStyle(.plain)
+                    Button(L("Temizle", "Clear")) { store.clear() }.buttonStyle(.plain)
                         .font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.5))
                 }
                 if scrolls {
@@ -105,7 +105,7 @@ struct ClipboardWidget: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .contextMenu { Button("Sil") { store.remove(item) } }
+                .contextMenu { Button(L("Sil", "Delete")) { store.remove(item) } }
             }
         }
     }

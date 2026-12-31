@@ -4,5 +4,8 @@
 <dict>
     <!-- Yedek müzik yolu: Spotify/Apple Müzik'e AppleScript ile erişim (hardened runtime'da gerekli) -->
     <key>com.apple.security.automation.apple-events</key><true/>
+    <!-- Takvim + Anımsatıcılar ve konum: hardened runtime'da bunlar yoksa macOS izin sormadan reddeder -->
+    <key>com.apple.security.personal-information.calendars</key><true/>
+    <key>com.apple.security.personal-information.location</key><true/>
 </dict>
 </plist>

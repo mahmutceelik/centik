@@ -50,7 +50,7 @@ enum Snapshot {
         state.isOpen = false
         state.nowPlaying = state.music.now
         render(state, to: dir.appendingPathComponent("kapali.png"), height: 60)
-        state.prayerAlert = PrayerAlert(name: "Akşam", minutes: 12)
+        state.prayerAlert = PrayerAlert(name: L("Akşam", "Maghrib"), minutes: 12)
         render(state, to: dir.appendingPathComponent("kapali-vakit.png"), height: 60)
         state.prayerAlert = nil
         state.rainAlert = WeatherStore.RainAlert(prob: 70, hour: Date())
@@ -121,7 +121,10 @@ enum Snapshot {
         // Pencereler
         prefs.enabled = [.muzik, .raf, .kur, .takvim]
         save(SettingsView(prefs: prefs, nativeControls: false).background(Color(white: 0.96)), to: dir.appendingPathComponent("ayarlar.png"))
-        save(OnboardingView(prefs: prefs).background(Color(white: 0.96)), to: dir.appendingPathComponent("hosgeldin.png"))
+        prefs.enabled.formUnion([.yol, .animsatici])
+        for (page, name) in [(OnboardingModel.Page.sections, "hosgeldin"), (.welcome, "tur-1"), (.permissions, "tur-3")] {
+            save(OnboardingView(prefs: prefs, model: OnboardingModel(page: page)).background(Color(white: 0.96)), to: dir.appendingPathComponent("\(name).png"))
+        }
         save(MarketPickerView(prefs: prefs).background(Color(white: 0.96)), to: dir.appendingPathComponent("piyasa-sec.png"))
         save(TeamPickerView(prefs: prefs) {}.background(Color(white: 0.96)), to: dir.appendingPathComponent("takim-sec.png"))
         return true

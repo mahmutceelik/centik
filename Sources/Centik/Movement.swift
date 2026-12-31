@@ -185,11 +185,11 @@ struct MoveActivityView: View {
             }
             .frame(width: height - 12, height: height - 12)
             Spacer()
-            Text(move.phase == .praise ? "Aferin" : "Kalk")
+            Text(move.phase == .praise ? L("Aferin", "Nice") : L("Kalk", "Stand"))
                 .font(.system(size: 12, weight: .semibold)).foregroundStyle(moveColor)
         }
         .frame(height: height)
-        .help(move.phase == .praise ? "Kısa bir mola verdin, aferin!" : "\(move.sittingMinutes) dakikadır oturuyorsun, biraz hareket et")
+        .help(move.phase == .praise ? L("Kısa bir mola verdin, aferin!", "You took a short break, well done!") : L("\(move.sittingMinutes) dakikadır oturuyorsun, biraz hareket et", "You've been sitting for \(move.sittingMinutes) minutes, move around a bit"))
     }
 }
 
@@ -201,14 +201,14 @@ struct MoveRow: View {
             HStack(spacing: 8) {
                 Image(systemName: "figure.stand").foregroundStyle(moveColor)
                 if move.phase == .remind {
-                    Text("\(move.sittingMinutes) dk oturdun, biraz hareket et").fontWeight(.semibold)
-                    Button("10 dk ertele") { move.snooze() }
+                    Text(L("\(move.sittingMinutes) dk oturdun, biraz hareket et", "You've sat for \(move.sittingMinutes) min, move a bit")).fontWeight(.semibold)
+                    Button(L("10 dk ertele", "Snooze 10 min")) { move.snooze() }
                         .buttonStyle(.plain).foregroundStyle(.white.opacity(0.6))
                 } else {
-                    Text(move.sittingMinutes > 0 ? "\(move.sittingMinutes) dk'dır oturuyorsun" : "Şu an mola veriyorsun")
+                    Text(move.sittingMinutes > 0 ? L("\(move.sittingMinutes) dk'dır oturuyorsun", "Sitting for \(move.sittingMinutes) min") : L("Şu an mola veriyorsun", "You're on a break"))
                 }
                 Spacer()
-                Text("Bugün \(move.stoodToday) kez kalktın").foregroundStyle(.white.opacity(0.55))
+                Text(L("Bugün \(move.stoodToday) kez kalktın", "Stood up \(move.stoodToday)× today")).foregroundStyle(.white.opacity(0.55))
             }
             .font(.system(size: 11))
             .padding(.horizontal, 10).padding(.vertical, 6)
@@ -222,15 +222,15 @@ struct MoveSettings: View {
     @ObservedObject var move: MoveStore
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Hareket hatırlatıcı").font(.headline)
+            Text(L("Hareket hatırlatıcı", "Movement reminder")).font(.headline)
             Button { move.enabled.toggle() } label: {
-                HStack(spacing: 10) { CheckMark(on: move.enabled); Text("Uzun süre oturunca \"kalk\" hatırlat"); Spacer() }
+                HStack(spacing: 10) { CheckMark(on: move.enabled); Text(L("Uzun süre oturunca \"kalk\" hatırlat", "Remind me to stand up after sitting for a while")); Spacer() }
                     .contentShape(Rectangle())
             }.buttonStyle(.plain)
             HStack(spacing: 6) {
-                Text("Süre:").foregroundStyle(.secondary)
+                Text(L("Süre:", "After:")).foregroundStyle(.secondary)
                 ForEach([30, 45, 50, 60, 90], id: \.self) { m in
-                    Button("\(m) dk") { move.minutes = m }
+                    Button(L("\(m) dk", "\(m) min")) { move.minutes = m }
                         .buttonStyle(.plain).font(.system(size: 12, weight: .medium))
                         .padding(.horizontal, 9).padding(.vertical, 4)
                         .background(Capsule().fill(move.minutes == m ? Color.accentColor.opacity(0.2) : Color.primary.opacity(0.06)))
@@ -238,10 +238,10 @@ struct MoveSettings: View {
             }
             .disabled(!move.enabled)
             Button { move.quietNights.toggle() } label: {
-                HStack(spacing: 10) { CheckMark(on: move.quietNights); Text("Gece sessiz (22:00–08:00)"); Spacer() }
+                HStack(spacing: 10) { CheckMark(on: move.quietNights); Text(L("Gece sessiz (22:00–08:00)", "Quiet at night (22:00–08:00)")); Spacer() }
                     .contentShape(Rectangle())
             }.buttonStyle(.plain).disabled(!move.enabled)
-            Text("Odak sürerken ve mikrofon ya da kamera açıkken (toplantıda) hatırlatmaz. 3 dakika uzaklaşınca mola sayılır.")
+            Text(L("Odak sürerken ve mikrofon ya da kamera açıkken (toplantıda) hatırlatmaz. 3 dakika uzaklaşınca mola sayılır.", "No reminders during focus or while the mic or camera is on (in a meeting). Being away for 3 minutes counts as a break."))
                 .font(.caption).foregroundStyle(.secondary)
         }
     }

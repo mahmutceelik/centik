@@ -70,6 +70,7 @@ final class MatchStore: ObservableObject {
     private var nextFetch = Date.distantPast
     private var generation = 0   // takım değişince süren yükleme bırakılır
     private var timer: Timer?
+    private var task: Task<Void, Never>?
 
     /// Ekran görüntüsü/demo için tercihleri değiştirmeden takım vermek
     var overrideTeam: Team?
@@ -85,13 +86,15 @@ final class MatchStore: ObservableObject {
 
     func refreshIfNeeded() {
         guard Date() >= nextFetch, !loading else { return }
-        Task { await fetch() }
+        task?.cancel()
+        task = Task { await fetch() }
     }
 
     func reset() {
         generation += 1
         past = []; upcoming = []; error = nil; loading = false
-        Task { await fetch() }
+        task?.cancel()
+        task = Task { await fetch() }
     }
 
     /// Yanıtlar diskte önbelleklenir; çoğu yenileme ağa hiç çıkmaz. Maçlar geldikçe gösterilir.
@@ -125,13 +128,16 @@ final class MatchStore: ObservableObject {
         } catch { failed = true }
         guard gen == generation else { return }
         if failed { nextFetch = Date().addingTimeInterval(600) } else { apply(all, partial: false) }
-        error = failed && past.isEmpty && upcoming.isEmpty ? L("Maç bilgisi alınamadı", "Couldn't load matches") : nil
+        error = !(past.isEmpty && upcoming.isEmpty) ? nil
+            : failed ? L("Maç bilgisi alınamadı", "Couldn't load matches") : L("Gösterilecek maç yok", "No matches to show")
     }
 
     /// `partial`: yükleme sürerken ekrandaki eski maçları silme
     private func apply(_ matches: [Match], partial: Bool) {
         var seen = Set<String>()
-        let unique = (matches + (partial ? past + upcoming : [])).filter { seen.insert($0.id).inserted }
+        let every = matches + (partial ? past + upcoming : [])
+        // Aynı maçın bitmiş hâli önce: eski bir "sıradaki" yanıtı sonucu gizlemesin
+        let unique = (every.filter { $0.state == "post" } + every.filter { $0.state != "post" }).filter { seen.insert($0.id).inserted }
         let old = Date().addingTimeInterval(-4 * 3600)   // saati geçmiş ama oynanmamış (ertelenmiş) maçlar
         past = unique.filter { $0.state == "post" }.sorted { $0.date > $1.date }
         upcoming = unique.filter { $0.state != "post" && $0.date > old }.sorted { $0.date < $1.date }

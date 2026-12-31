@@ -58,7 +58,7 @@ final class SportsDB {
 
     /// "eventslast" / "eventsnext": ücretsiz katmanda yalnızca bir iç saha maçı döner
     func teamEvents(_ path: String, teamID: String) async throws -> [Event] {
-        try await get("\(path).php?id=\(teamID)") { _ in 6 * 3600 }
+        try await get("\(path).php?id=\(teamID)") { _ in 3 * 3600 }
     }
 
     func events(in r: Round) async throws -> [Event] {
@@ -156,6 +156,7 @@ final class SportsDB {
                 try await Task.sleep(for: .seconds(max(1, 61 - Date().timeIntervalSince(sent[0]))))
                 sent.removeAll { Date().timeIntervalSince($0) > 61 }
             }
+            try Task.checkCancellation()   // takım değiştiyse hakkı harcama
             sent.append(Date())
             let r = URLRequest(url: URL(string: Self.base + path)!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
             let (data, resp) = try await URLSession.shared.data(for: r)

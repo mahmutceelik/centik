@@ -1,6 +1,6 @@
 cask "centik" do
-  version "1.0.0"
-  sha256 "c0958ffd4128e0df8115f7733bd36db57a37e3fc202b4b868c1056f1f7e747e0"
+  version "1.0.1"
+  sha256 "a38d1ac63fa47782a063c75c130db3db39ecef329fd65fd804442568f7b4e55c"
 
   url "https://github.com/mahmutceelik/centik/releases/download/v#{version}/Centik-#{version}.dmg"
   name "Çentik"
@@ -15,6 +15,7 @@ cask "centik" do
   uninstall quit: "app.centik.mac"
 
   zap trash: [
+    "~/Library/Caches/Centik",
     "~/Library/Caches/app.centik.mac",
     "~/Library/HTTPStorages/app.centik.mac",
     "~/Library/Logs/Centik-update.log",

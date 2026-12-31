@@ -15,6 +15,7 @@ cask "centik" do
   uninstall quit: "app.centik.mac"
 
   zap trash: [
+    "~/Library/Caches/Centik",
     "~/Library/Caches/app.centik.mac",
     "~/Library/HTTPStorages/app.centik.mac",
     "~/Library/Logs/Centik-update.log",

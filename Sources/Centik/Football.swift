@@ -99,6 +99,7 @@ final class MatchStore: ObservableObject {
 
     /// Yanıtlar diskte önbelleklenir; çoğu yenileme ağa hiç çıkmaz. Maçlar geldikçe gösterilir.
     func fetch() async {
+        guard !Task.isCancelled else { return }   // başlamadan iptal edilmiş yükleme
         guard let team, let id = SportsDB.ids[team.id] else { past = []; upcoming = []; return }
         let gen = generation
         nextFetch = Date().addingTimeInterval(1800); loading = true
@@ -126,7 +127,7 @@ final class MatchStore: ObservableObject {
                 }
             }
         } catch { failed = true }
-        guard gen == generation else { return }
+        guard gen == generation, !Task.isCancelled else { return }
         if failed { nextFetch = Date().addingTimeInterval(600) } else { apply(all, partial: false) }
         error = !(past.isEmpty && upcoming.isEmpty) ? nil
             : failed ? L("Maç bilgisi alınamadı", "Couldn't load matches") : L("Gösterilecek maç yok", "No matches to show")

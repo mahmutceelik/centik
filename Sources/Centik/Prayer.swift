@@ -55,6 +55,7 @@ final class PrayerStore: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
+        timer?.tolerance = 2
         Task { await load() }
     }
 

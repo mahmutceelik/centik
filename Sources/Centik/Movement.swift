@@ -46,6 +46,7 @@ final class MoveStore: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
+        timer?.tolerance = 3
         tick()
     }
 
@@ -56,7 +57,9 @@ final class MoveStore: ObservableObject {
 
     func tick(idle: Double = MoveStore.idleSeconds(), now: Date = Date()) {
         rollDay()
-        guard enabled else { sittingSince = nil; sittingMinutes = 0; return }
+        // @Published aynı değer yazılınca da görünümü yeniler; yalnızca değişince yaz
+        func setSitting(_ m: Int) { if sittingMinutes != m { sittingMinutes = m } }
+        guard enabled else { sittingSince = nil; setSitting(0); return }
 
         if idle >= Self.breakSeconds {
             // Uzaklaştı: oturma oturumunu kapat
@@ -66,15 +69,15 @@ final class MoveStore: ObservableObject {
                 if phase == .remind { phase = .praise; praiseShown = false }
             }
             sittingSince = nil
-            sittingMinutes = 0
+            setSitting(0)
             snoozedUntil = nil
             return
         }
 
         // Kullanıyor
         if sittingSince == nil { sittingSince = now.addingTimeInterval(-idle) }
-        sittingMinutes = Int(now.timeIntervalSince(sittingSince!) / 60)
-        longestToday = max(longestToday, sittingMinutes); if persist { d.set(longestToday, forKey: "move.longest") }
+        setSitting(Int(now.timeIntervalSince(sittingSince!) / 60))
+        if sittingMinutes > longestToday { longestToday = sittingMinutes; if persist { d.set(longestToday, forKey: "move.longest") } }
 
         if phase == .praise {
             // Döndüğünde birkaç saniye "Aferin" göster

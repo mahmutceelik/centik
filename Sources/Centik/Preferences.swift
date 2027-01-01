@@ -194,6 +194,8 @@ struct SettingsView: View {
 
             LanguageSettings()
 
+            EnergySettings(energy: .shared)
+
             if nativeControls { UpdateSettings() }
 
             VStack(alignment: .leading, spacing: 8) {

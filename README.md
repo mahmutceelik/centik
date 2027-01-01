@@ -75,6 +75,7 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 - **Kişiselleştirme:** İlk açılışta bölüm ve takım seçimi; Ayarlar'dan sıra, açma/kapama, arka plan rengi
 - **Otomatik güncelleme:** Yeni sürüm çıkınca panelde ve menü çubuğunda haber verir; "Şimdi güncelle" ile indirir, doğrular, kurar ve yeniden açar (v0.12 ve sonrası)
 - **Dil:** Türkçe ve İngilizce; macOS dilini izler, Ayarlar'dan değiştirilebilir
+- **Hafif:** Boştayken neredeyse hiç işlemci kullanmaz; Ayarlar'daki hafif mod sürekli animasyonları da durdurur
 - **Menü çubuğu:** Ayarlar, güncellemeleri denetle, girişte başlat, sorun bildir / öneri yaz, çıkış
 
 ## İndir ve kur
@@ -155,6 +156,7 @@ Simgeyi yeniden çizmek için: `swiftc Tools/MakeIcon.swift -o mkicon && ./mkico
 | `Movement.swift` | Hareket hatırlatıcı (boşta kalma süresi, toplantı algılama) |
 | `Focus.swift` | Pomodoro odak zamanlayıcısı |
 | `Volume.swift` | Sistem ses seviyesi (CoreAudio) |
+| `Energy.swift` | Hafif mod, Düşük Güç Modu, Core Animation ile çizilen animasyonlar |
 | `Snapshot.swift` | Ekran görüntüsü modu |
 
 ## Destek ol 💜

@@ -22,7 +22,7 @@ final class AgentStore: ObservableObject {
         var steps: [Step]
     }
 
-    @Published private(set) var sessions: [Session] = []
+    @Published private(set) var sessions: [Session] = [] { didSet { scheduleExpiry() } }
     /// Sekmede kullanım mı canlı durum mu gösterilsin
     @Published var showUsage = false
     let usage = ClaudeUsageStore()
@@ -30,7 +30,7 @@ final class AgentStore: ObservableObject {
     @Published private(set) var lastError: String?
 
     private var listener: NWListener?
-    private var cleanup: Timer?
+    private var expiry: Timer?
 
     /// En son hareketli oturum
     var current: Session? { sessions.max { $0.updated < $1.updated } }
@@ -38,9 +38,18 @@ final class AgentStore: ObservableObject {
     /// Kapalı çentikte gösterilecek mi (bitti/onay bekliyor kısa süre, çalışıyor sürekli)
     var activity: Session? {
         guard let s = current else { return nil }
-        switch s.state {
-        case .done: return Date().timeIntervalSince(s.updated) < 8 ? s : nil
-        case .waiting, .working: return Date().timeIntervalSince(s.updated) < 600 ? s : nil
+        return Date().timeIntervalSince(s.updated) < Self.visibleSeconds(s.state) ? s : nil
+    }
+    private static func visibleSeconds(_ st: State) -> TimeInterval { st == .done ? 8 : 600 }
+
+    /// Rozetin süresi dolunca görünümü bir kez yenile (sürekli yoklamadan)
+    private func scheduleExpiry() {
+        expiry?.invalidate(); expiry = nil
+        guard let s = current else { return }
+        let left = Self.visibleSeconds(s.state) - Date().timeIntervalSince(s.updated)
+        guard left > 0 else { return }
+        expiry = Timer.scheduledTimer(withTimeInterval: left + 0.1, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.objectWillChange.send() }
         }
     }
     var needsAttention: Bool {
@@ -68,10 +77,6 @@ final class AgentStore: ObservableObject {
             l.start(queue: .main)
             listener = l
         } catch { lastError = L("Dinleyici başlatılamadı: \(error.localizedDescription)", "Couldn't start the listener: \(error.localizedDescription)") }
-        // 'Bitti' rozetinin süresi dolunca görünümü yenile
-        cleanup = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.objectWillChange.send() }
-        }
     }
 
     nonisolated private func accept(_ c: NWConnection) {
@@ -407,17 +412,14 @@ struct AgentActivityView: View {
     let session: AgentStore.Session
     let height: CGFloat
     var animated = true
+    @ObservedObject private var energy = EnergyMode.shared
 
     var body: some View {
         let color: Color = session.state == .waiting ? .orange : session.state == .done ? .green : claudeColor
         HStack {
             Group {
-                if animated && session.state == .working {
-                    TimelineView(.animation) { ctx in
-                        let t = ctx.date.timeIntervalSinceReferenceDate
-                        Image(systemName: "sparkles").rotationEffect(.degrees(sin(t * 2) * 12))
-                            .opacity(0.65 + 0.35 * abs(sin(t * 2.4)))
-                    }
+                if animated && energy.animates && session.state == .working {
+                    SparklesLayer(color: color).frame(width: 18, height: 18)
                 } else {
                     Image(systemName: session.state == .done ? "checkmark.circle.fill" : session.state == .waiting ? "hand.raised.fill" : "sparkles")
                 }

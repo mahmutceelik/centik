@@ -9,6 +9,10 @@ struct Quote: Identifiable {
     let change: Double   // yüzde
     var symbol = "₺"
     var subtitle: String?
+    var date = Date()    // verinin kaynaktaki tarihi; kaynak vermiyorsa alındığı an
+
+    /// Yarım saatten eski veri güncelmiş gibi gösterilmez
+    var isStale: Bool { Date().timeIntervalSince(date) > 1800 }
 }
 
 /// Piyasa listesinde seçilebilecek bir varlık
@@ -56,9 +60,22 @@ enum Catalog {
 @MainActor
 final class MarketStore: ObservableObject {
     @Published var all: [Quote] = []
-    @Published var updated: Date?
     @Published var error: String?
+    /// Hiç alınamayan varlıkların adları (eldeki son değeri de yok)
+    @Published var missing: [String] = []
     private var lastFetch: Date?
+    private let session: URLSession
+
+    /// Önbelleksiz: truncgil v4 yanıtı "10 yıl sakla" diyordu, URLSession da haftalarca eski kuru veriyordu
+    nonisolated static let liveSession: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.urlCache = nil
+        c.requestCachePolicy = .reloadIgnoringLocalCacheData
+        c.timeoutIntervalForRequest = 15
+        return URLSession(configuration: c)
+    }()
+
+    init(session: URLSession = MarketStore.liveSession) { self.session = session }
 
     func refreshIfNeeded() {
         if let lastFetch, Date().timeIntervalSince(lastFetch) < 300 { return }
@@ -68,7 +85,7 @@ final class MarketStore: ObservableObject {
     func reset() { lastFetch = nil; Task { await fetch() } }
 
     /// Tanıtım videosu için örnek veri (canlı kaynağa bağlı kalmaz)
-    func setDemo(_ quotes: [Quote]) { all = quotes; error = nil; updated = Date(); lastFetch = Date() }
+    func setDemo(_ quotes: [Quote]) { all = quotes; error = nil; missing = []; lastFetch = Date() }
 
     func fetch() async {
         lastFetch = Date()
@@ -77,29 +94,52 @@ final class MarketStore: ObservableObject {
         async let cr = fetchCrypto(assets.filter { $0.kind == .crypto })
         async let st = fetchStocks(assets.filter { $0.kind == .stock })
         let (f, c, s) = await (fx, cr, st)
-        let byID = Dictionary((f + c + s).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        let ordered = assets.compactMap { byID[$0.id] } // kullanıcının sırası
-        if ordered.isEmpty && !assets.isEmpty {
-            error = L("Veriler alınamadı", "Couldn't load data"); lastFetch = nil
-        } else {
-            all = ordered; error = nil; updated = Date()
+        let fresh = Dictionary((f + c + s).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let held = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        // Gelmeyen ya da eldekinden eski gelen varlıkta son iyi değer kalır; kullanıcının sırası korunur
+        let ordered = assets.compactMap { a -> Quote? in
+            guard let n = fresh[a.id] else { return held[a.id] }
+            if let h = held[a.id], h.date > n.date { return h }
+            return n
+        }
+        all = ordered
+        missing = assets.filter { a in !ordered.contains { $0.id == a.id } }.map(\.name)
+        error = ordered.isEmpty && !assets.isEmpty ? L("Veriler alınamadı", "Couldn't load data") : nil
+        if fresh.isEmpty && !assets.isEmpty {
+            lastFetch = nil
+        } else if assets.contains(where: { $0.kind != .stock && fresh[$0.id] == nil }) {
+            lastFetch = Date().addingTimeInterval(-240) // bir bölümü eksik: 5 değil 1 dakika sonra yeniden dene
         }
     }
 
     private func fetchFX(_ assets: [Asset]) async -> [Quote] {
         guard !assets.isEmpty,
-              let (data, _) = try? await URLSession.shared.data(from: URL(string: "https://finans.truncgil.com/v4/today.json")!),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [] }
+              let (data, resp) = try? await session.data(from: URL(string: "https://finans.truncgil.com/api/v1/rates?symbols=\(assets.map(\.code).joined(separator: ","))")!),
+              (resp as? HTTPURLResponse)?.statusCode == 200 else { return [] }
+        return Self.parseFX(data, assets)
+    }
+
+    /// Boş, yarım ya da tarihi okunamayan yanıtta boş liste döner
+    nonisolated static func parseFX(_ data: Data, _ assets: [Asset], now: Date = Date()) -> [Quote] {
+        let df = DateFormatter()
+        df.locale = Locale(identifier: "en_US_POSIX")
+        df.timeZone = TimeZone(identifier: "Europe/Istanbul")
+        df.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let stamp = (json["meta"] as? [String: Any])?["updated_at"] as? String, let date = df.date(from: stamp),
+              let rates = json["data"] as? [String: Any] else { return [] }
         return assets.compactMap { a in
-            guard let d = json[a.code] as? [String: Any], let s = (d["Selling"] as? NSNumber)?.doubleValue else { return nil }
-            return Quote(id: a.id, name: a.name, price: s, change: (d["Change"] as? NSNumber)?.doubleValue ?? 0)
+            guard let d = rates[a.code] as? [String: Any], var s = (d["selling"] as? NSNumber)?.doubleValue, s > 0 else { return nil }
+            // Kaynak yeni 100 kat küçük veriyor (1 JPY ≈ ₺0,32 iken 0,0032); düzeltirse dokunma
+            if a.code == "JPY" && s < 0.03 { s *= 100 }
+            return Quote(id: a.id, name: a.name, price: s, change: (d["change"] as? NSNumber)?.doubleValue ?? 0, date: min(date, now))
         }
     }
 
     private func fetchCrypto(_ assets: [Asset]) async -> [Quote] {
         guard !assets.isEmpty else { return [] }
         let ids = assets.map(\.code).joined(separator: ",")
-        guard let (data, _) = try? await URLSession.shared.data(from: URL(string: "https://api.coingecko.com/api/v3/simple/price?ids=\(ids)&vs_currencies=usd,try&include_24hr_change=true")!),
+        guard let (data, _) = try? await session.data(from: URL(string: "https://api.coingecko.com/api/v3/simple/price?ids=\(ids)&vs_currencies=usd,try&include_24hr_change=true")!),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: [String: Double]] else { return [] }
         return assets.compactMap { a in
             guard let c = json[a.code], let usd = c["usd"] else { return nil }
@@ -109,13 +149,14 @@ final class MarketStore: ObservableObject {
     }
 
     private func fetchStocks(_ assets: [Asset]) async -> [Quote] {
-        await withTaskGroup(of: Quote?.self) { group in
+        let session = session
+        return await withTaskGroup(of: Quote?.self) { group in
             for a in assets {
                 group.addTask {
                     let sym = a.code.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? a.code
                     var req = URLRequest(url: URL(string: "https://query1.finance.yahoo.com/v8/finance/chart/\(sym)?range=1d&interval=1d")!)
                     req.setValue("Mozilla/5.0", forHTTPHeaderField: "User-Agent")
-                    guard let (data, _) = try? await URLSession.shared.data(for: req),
+                    guard let (data, _) = try? await session.data(for: req),
                           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                           let meta = (((json["chart"] as? [String: Any])?["result"] as? [[String: Any]])?.first)?["meta"] as? [String: Any],
                           let price = (meta["regularMarketPrice"] as? NSNumber)?.doubleValue else { return nil }
@@ -158,15 +199,32 @@ struct MarketWidget: View {
                     ScrollView(showsIndicators: false) { grid }
                 } else { grid }
                 HStack {
-                    if let u = market.updated {
-                        Text(L("Son güncelleme: \(u.formatted(.dateTime.hour().minute().locale(tr)))", "Updated \(u.formatted(.dateTime.hour().minute().locale(tr)))"))
-                            .font(.system(size: 9)).foregroundStyle(.white.opacity(0.35))
-                    }
+                    Text(status.text).font(.system(size: 9)).lineLimit(1)
+                        .foregroundStyle(status.warn ? Color.orange.opacity(0.9) : .white.opacity(0.35))
                     Spacer()
                     editButton
                 }
             }
         }
+    }
+
+    /// En eski verinin tarihi; eski ya da eksik varlık varsa adıyla birlikte
+    private var status: (text: String, warn: Bool) {
+        var parts: [String] = []
+        let stale = market.all.filter(\.isStale)
+        if let d = stale.map(\.date).min() {
+            parts.append(L("Eski veri: ", "Outdated: ") + names(stale.map(\.name)) + " · "
+                         + d.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(tr)))
+        }
+        if !market.missing.isEmpty { parts.append(L("Alınamadı: ", "Couldn't load: ") + names(market.missing)) }
+        if !parts.isEmpty { return (parts.joined(separator: "  ·  "), true) }
+        guard let d = market.all.map(\.date).min() else { return ("", false) }
+        let t = d.formatted(.dateTime.hour().minute().locale(tr))
+        return (L("Son güncelleme: \(t)", "Updated \(t)"), false)
+    }
+
+    private func names(_ n: [String]) -> String {
+        n.prefix(3).joined(separator: ", ") + (n.count > 3 ? " +\(n.count - 3)" : "")
     }
 
     private var editButton: some View {
@@ -207,6 +265,7 @@ struct MarketWidget: View {
         .padding(.horizontal, 9).padding(.vertical, 7)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.07)))
+        .opacity(q.isStale ? 0.55 : 1)
     }
 }
 

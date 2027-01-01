@@ -155,6 +155,7 @@ Simgeyi yeniden çizmek için: `swiftc Tools/MakeIcon.swift -o mkicon && ./mkico
 | `Movement.swift` | Hareket hatırlatıcı (boşta kalma süresi, toplantı algılama) |
 | `Focus.swift` | Pomodoro odak zamanlayıcısı |
 | `Volume.swift` | Sistem ses seviyesi (CoreAudio) |
+| `Energy.swift` | Hafif mod, Düşük Güç Modu, Core Animation ile çizilen animasyonlar |
 | `Snapshot.swift` | Ekran görüntüsü modu |
 
 ## Destek ol 💜

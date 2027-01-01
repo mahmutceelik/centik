@@ -211,22 +211,22 @@ struct Waveform: View {
     nonisolated(unsafe) static var frameTime: Double?
     var color: Color = .white
     var animated = true
+    @ObservedObject private var energy = EnergyMode.shared
 
-    private let envelope: [Double] = [0.55, 0.85, 1.0, 0.8, 0.6]
-    private let freqs: [(Double, Double)] = [(3.1, 7.7), (4.3, 6.1), (2.7, 8.9), (3.9, 5.3), (4.9, 7.1)]
-    private let phases: [(Double, Double)] = [(0.0, 1.3), (2.1, 0.4), (4.0, 2.9), (1.2, 5.1), (3.3, 3.7)]
+    nonisolated static let count = 5
+    nonisolated private static let envelope: [Double] = [0.55, 0.85, 1.0, 0.8, 0.6]
+    nonisolated private static let freqs: [(Double, Double)] = [(3.1, 7.7), (4.3, 6.1), (2.7, 8.9), (3.9, 5.3), (4.9, 7.1)]
+    nonisolated private static let phases: [(Double, Double)] = [(0.0, 1.3), (2.1, 0.4), (4.0, 2.9), (1.2, 5.1), (3.3, 3.7)]
 
     var body: some View {
-        if animated {
-            TimelineView(.animation) { ctx in
-                bars(t: ctx.date.timeIntervalSinceReferenceDate)
-            }
+        if animated && energy.animates {
+            WaveformLayer(color: color)
         } else {
             bars(t: Waveform.frameTime ?? 1.15)
         }
     }
 
-    private func level(_ i: Int, _ t: Double) -> Double {
+    nonisolated static func level(_ i: Int, _ t: Double) -> Double {
         let (f1, f2) = freqs[i], (p1, p2) = phases[i]
         let n = (sin(t * f1 + p1) + 0.6 * sin(t * f2 + p2)) / 1.6 // -1…1
         return envelope[i] * (0.3 + 0.7 * (n + 1) / 2)
@@ -234,13 +234,13 @@ struct Waveform: View {
 
     private func bars(t: Double) -> some View {
         GeometryReader { geo in
-            let count = envelope.count
+            let count = Self.count
             let barW = max(2, geo.size.width / CGFloat(count * 2 - 1))
             HStack(alignment: .center, spacing: barW) {
                 ForEach(0..<count, id: \.self) { i in
                     Capsule()
                         .fill(color)
-                        .frame(width: barW, height: max(barW, geo.size.height * level(i, t)))
+                        .frame(width: barW, height: max(barW, geo.size.height * Self.level(i, t)))
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)

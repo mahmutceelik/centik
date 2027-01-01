@@ -12,6 +12,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panel: NotchPanel!
     private let state = NotchState()
     private var timer: Timer?
+    private var lastMouse = NSPoint.zero
+    private var lastMouseMove = Date()
+    /// Çentiğin olduğu ekran; yalnızca ekran düzeni değişince yeniden aranır
+    private var screenFrame = NSRect.zero
     private var closeWorkItem: DispatchWorkItem?
     private var statusMenu: StatusMenu?
     /// `--acik` ile açılırsa panel sürekli açık kalır (demo/ekran görüntüsü için)
@@ -108,9 +112,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
 
         // Fare konumunu yokla: erişilebilirlik izni gerektirmez.
-        timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+        setPolling(0.05)
+    }
+
+    /// Fare çentikten uzaktayken daha seyrek yokla
+    private func setPolling(_ interval: TimeInterval) {
+        guard timer?.timeInterval != interval else { return }
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
+        timer?.tolerance = interval * 0.2
+    }
+
+    private func pollInterval(mouse: NSPoint, in screen: NSRect) -> TimeInterval {
+        if state.isOpen { return 0.05 }
+        let energy = EnergyMode.shared
+        if !energy.screenOn { return 1 }
+        if mouse != lastMouse { lastMouse = mouse; lastMouseMove = Date() }
+        if abs(mouse.x - screen.midX) < 450, screen.maxY - mouse.y < 300, mouse.y <= screen.maxY + 1,
+           Date().timeIntervalSince(lastMouseMove) < 5 { return 0.05 }
+        // Fare uzun süredir duruyorsa (yazı yazma, video) daha da seyrek
+        return energy.light || Date().timeIntervalSince(lastMouseMove) > 30 ? 0.3 : 0.15
     }
 
     /// Çentikli ekranı (dahili ekran) bul; yoksa ana ekranı kullan.
@@ -152,6 +175,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func panelFrame(on screen: NSScreen) -> NSRect {
+        screenFrame = screen.frame
         let s = state.openSize
         let w = s.width + 40, h = s.height + 20 // gölge/animasyon payı
         return NSRect(x: screen.frame.midX - w / 2, y: screen.frame.maxY - h, width: w, height: h)
@@ -167,8 +191,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if demoMode { return }
         if pinnedOpen { if !state.isOpen { setOpen(true) }; return }
         let mouse = NSEvent.mouseLocation
-        let screen = targetScreen
-        let top = screen.frame.maxY, mid = screen.frame.midX
+        let top = screenFrame.maxY, mid = screenFrame.midX
+        defer { setPolling(pollInterval(mouse: mouse, in: screenFrame)) }
 
         if !state.isOpen {
             // Çentik alanı (biraz genişletilmiş)

@@ -12,7 +12,7 @@ struct Quote: Identifiable {
     var date = Date()    // verinin kaynaktaki tarihi; kaynak vermiyorsa alındığı an
 
     /// Yarım saatten eski veri güncelmiş gibi gösterilmez
-    var isStale: Bool { Date().timeIntervalSince(date) > 1800 }
+    func isStale(at now: Date) -> Bool { now.timeIntervalSince(date) > 1800 }
 }
 
 /// Piyasa listesinde seçilebilecek bir varlık
@@ -186,18 +186,28 @@ struct MarketWidget: View {
     private let tr = Lang.locale
 
     var body: some View {
+        // Panel açık kalsa da eskiyen veri dakikası dolunca işaretlensin
+        TimelineView(.everyMinute) { _ in content(now: Date()) }
+    }
+
+    @ViewBuilder
+    private func content(now: Date) -> some View {
         if market.all.isEmpty {
             VStack(spacing: 8) {
                 Text(market.error ?? (Preferences.shared.marketItems.isEmpty ? L("Listen boş", "Your list is empty") : L("Yükleniyor…", "Loading…")))
                     .font(.system(size: 13)).foregroundStyle(.white.opacity(0.6))
+                if !market.missing.isEmpty {
+                    Text(names(market.missing)).font(.system(size: 10)).foregroundStyle(.orange.opacity(0.9)).lineLimit(1)
+                }
                 if Preferences.shared.marketItems.isEmpty { editButton }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             VStack(alignment: .leading, spacing: 6) {
                 if scrolls && market.all.count > 8 {
-                    ScrollView(showsIndicators: false) { grid }
-                } else { grid }
+                    ScrollView(showsIndicators: false) { grid(now) }
+                } else { grid(now) }
+                let status = status(now)
                 HStack {
                     Text(status.text).font(.system(size: 9)).lineLimit(1)
                         .foregroundStyle(status.warn ? Color.orange.opacity(0.9) : .white.opacity(0.35))
@@ -209,9 +219,9 @@ struct MarketWidget: View {
     }
 
     /// En eski verinin tarihi; eski ya da eksik varlık varsa adıyla birlikte
-    private var status: (text: String, warn: Bool) {
+    private func status(_ now: Date) -> (text: String, warn: Bool) {
         var parts: [String] = []
-        let stale = market.all.filter(\.isStale)
+        let stale = market.all.filter { $0.isStale(at: now) }
         if let d = stale.map(\.date).min() {
             parts.append(L("Eski veri: ", "Outdated: ") + names(stale.map(\.name)) + " · "
                          + d.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(tr)))
@@ -234,13 +244,13 @@ struct MarketWidget: View {
         .buttonStyle(.plain).foregroundStyle(.white.opacity(0.5))
     }
 
-    private var grid: some View {
+    private func grid(_ now: Date) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
-            ForEach(market.all) { q in card(q) }
+            ForEach(market.all) { q in card(q, now) }
         }
     }
 
-    private func card(_ q: Quote) -> some View {
+    private func card(_ q: Quote, _ now: Date) -> some View {
         let up = q.change >= 0
         let digits = q.price >= 1000 ? 0 : q.price < 1 ? 4 : 2
         return VStack(alignment: .leading, spacing: 3) {
@@ -265,7 +275,7 @@ struct MarketWidget: View {
         .padding(.horizontal, 9).padding(.vertical, 7)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.07)))
-        .opacity(q.isStale ? 0.55 : 1)
+        .opacity(q.isStale(at: now) ? 0.55 : 1)
     }
 }
 

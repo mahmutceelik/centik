@@ -67,6 +67,9 @@ final class MarketStore: ObservableObject {
 
     func reset() { lastFetch = nil; Task { await fetch() } }
 
+    /// Tanıtım videosu için örnek veri (canlı kaynağa bağlı kalmaz)
+    func setDemo(_ quotes: [Quote]) { all = quotes; error = nil; updated = Date(); lastFetch = Date() }
+
     func fetch() async {
         lastFetch = Date()
         let assets = Preferences.shared.marketItems.compactMap(Asset.parse)

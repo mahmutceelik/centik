@@ -22,7 +22,7 @@ enum PromoTT {
     static let items: [Item] = [
         .init(tab: .ai, caption: "Claude kod yazarken\nsen çayını iç ☕️", closedFor: beat * 1.6, sound: "bell", soundAt: beat * 1.7, volume: 0.45),
         .init(tab: .muzik, caption: "Spotify'ı açmadan\nşarkıyı geç 🎧", closedFor: beat * 1.5),
-        .init(tab: .futbol, caption: "Maç skoru hep\ngözünün önünde ⚽️", closedFor: beat * 1.5, sound: "crowd", volume: 0.35),
+        .init(tab: .futbol, caption: "Takımının maçları\nhep elinin altında ⚽️", sound: "crowd", volume: 0.35),
         .init(tab: .hava, caption: "Yağmur yağacaksa\nönceden söyler ☔️", closedFor: beat * 1.5, sound: "rain", volume: 0.35),
         .init(tab: .kur, caption: "Dolar, altın, Bitcoin\ntek bakışta 💸", sound: "trink", soundAt: beat, volume: 0.4),
         .init(tab: .raf, caption: "Dosyayı çentiğe at,\nsonra geri al 📂", sound: "vacuum", soundAt: beat * 1.4, volume: 0.4),

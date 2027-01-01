@@ -1,0 +1,47 @@
+name: IronBee
+
+# QA: siteyi PR'daki haliyle çalıştırır ve gerçek bir tarayıcıda dener.
+# IronBee macOS uygulamalarını test edemez (web, iOS, Android); uygulamayı ci.yml dener.
+# Güvenlik taraması IronBee konsolundan haftalık çalışır (Code security).
+# Kurulum: IronBee GitHub App + depo sırrı IRONBEE_API_KEY.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: ironbee-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    name: IronBee QA
+    # Fork'tan gelen PR sır alamaz; onlar elle incelenir
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Anahtar var mı?
+        env:
+          HAS_KEY: ${{ secrets.IRONBEE_API_KEY != '' }}
+        run: |
+          [ "$HAS_KEY" = true ] || { echo "::error::IRONBEE_API_KEY sırrı ayarlı değil; QA yapılamadı"; exit 1; }
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ironbee-ai/ironbee-action@v1
+        with:
+          ironbee_api_key: ${{ secrets.IRONBEE_API_KEY }}
+          verification_mode: platform
+          verification_apply_fix: 'false'
+          app_start_command: 'python3 -m http.server 8000 --bind 127.0.0.1 --directory docs'
+          app_port: '8000'
+          verification_context: |
+            This repository is Çentik, a native macOS menu bar/notch app written in Swift. The app under test here is ONLY its static landing page (docs/index.html, in Turkish), served by a plain file server.
+            The macOS app itself cannot be run here; it is built and tested by a separate macOS CI job. If a change touches only Swift code, build scripts or documentation, nothing on the page is affected.
+            Check that the page renders without broken images or console errors, on desktop and mobile widths, that the in-page links scroll to their section and that the video and its sound button work. Do not download the DMG.

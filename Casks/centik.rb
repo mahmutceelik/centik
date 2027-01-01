@@ -1,6 +1,6 @@
 cask "centik" do
-  version "1.0.1"
-  sha256 "a38d1ac63fa47782a063c75c130db3db39ecef329fd65fd804442568f7b4e55c"
+  version "1.0.2"
+  sha256 "f58e134edce418e2f25e34a0127fc23405b81f65d4cef31c43f0324ace0e2c5f"
 
   url "https://github.com/mahmutceelik/centik/releases/download/v#{version}/Centik-#{version}.dmg"
   name "Çentik"

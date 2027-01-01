@@ -29,7 +29,8 @@ enum PromoDay {
         .init(minutes: 16 * 60 + 25, tab: .vakit, caption: "Ezan vaktini\nkaçırma 🕌", sound: "choir", soundAt: 0.1, volume: 0.35),
         .init(minutes: 18 * 60 + 10, tab: .yol, caption: "Eve kaç dakika?\n38, trafik dahil 🚗", closedFor: beat * 0.6,
               sound: "horn", soundAt: beat * 1.5, volume: 0.3),
-        .init(minutes: 20 * 60 + 30, tab: .futbol, caption: "Maç başladı,\nskor çentikte ⚽️", sound: "crowd", soundAt: 0, volume: 0.35),
+        .init(minutes: 20 * 60 + 30, tab: .futbol, caption: "Sıradaki maç ne zaman?\nÇentikte ⚽️", closedFor: beat * 0.6,
+              sound: "crowd", soundAt: 0, volume: 0.35),
     ]
 
     static var scenesEnd: Double { hookEnd + Double(scenes.count) * sceneDur }

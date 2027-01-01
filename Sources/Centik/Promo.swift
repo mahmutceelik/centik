@@ -15,7 +15,7 @@ enum Promo {
     static var style = Style.reklam
     static let fps = 60
 
-    enum ClosedDemo { case music, agent, rain, prayer, match }
+    enum ClosedDemo { case music, agent, rain, prayer }
 
     struct Seg {
         let tab: NotchTab
@@ -39,7 +39,7 @@ enum Promo {
         .init(tab: .yol, caption: "Eve kaç dakika?", sound: "horn", soundAt: 0.45, volume: 0.45),
         .init(tab: .vakit, caption: "Vakti kaçırma.", closed: .prayer, closedFor: 1.2, sound: "choir", soundAt: 0, volume: 0.6),
         .init(tab: .kur, caption: "Dolar, altın, Bitcoin.", sound: "trink", soundAt: 0.35, volume: 0.6),
-        .init(tab: .futbol, caption: "Takımın maçta mı?\nSkor çentikte.", closed: .match, closedFor: 1.3, sound: "crowd", soundAt: 0, volume: 0.7),
+        .init(tab: .futbol, caption: "Takımının son ve\nsıradaki maçları.", sound: "crowd", soundAt: 0, volume: 0.7),
         .init(tab: .takvim, caption: "Günün, bir bakışta.", sound: "ticktock", soundAt: 0.25, volume: 0.6),
         .init(tab: .animsatici, caption: "Yapılacaklar, tek tıkla.", sound: "ding", soundAt: 1.0, volume: 0.6),
     ]
@@ -110,7 +110,6 @@ enum Promo {
     }
     static let openZoom = 1.1
     static var demoPast: [Match] = [], demoUpcoming: [Match] = []
-    static var demoLive: Match?
 
     // MARK: Çalıştır
 
@@ -134,9 +133,17 @@ enum Promo {
             NSGradient(colors: [.systemPink, .systemPurple, .systemIndigo])?.draw(in: r, angle: -50); return true
         })
         state.volume.setDemo(level: 0.6, flash: false)
-        await state.weather.loadDemo(city: "İstanbul")
+        state.weather.setDemoRain(city: "İstanbul")
         await state.prayer.loadDemo(city: "İstanbul")
-        await state.market.fetch()
+        state.market.setDemo([
+            Quote(id: "fx:USD", name: "Dolar", price: 51.69, change: 0.20),
+            Quote(id: "fx:EUR", name: "Euro", price: 56.40, change: -0.29),
+            Quote(id: "fx:GBP", name: "Sterlin", price: 67.20, change: -0.08),
+            Quote(id: "gold:GRA", name: "Gram Altın", price: 5965, change: 2.58),
+            Quote(id: "gold:CEYREKALTIN", name: "Çeyrek Altın", price: 10171, change: 1.49),
+            Quote(id: "crypto:bitcoin", name: "Bitcoin", price: 49481, change: 1.16, symbol: "$", subtitle: "₺2,57 Mn"),
+            Quote(id: "crypto:ethereum", name: "Ethereum", price: 1613, change: 1.75, symbol: "$", subtitle: "₺83.640"),
+        ])
         let now = Date()
         state.places.setDemo(here: "Şişli, İstanbul", places: [
             (SavedPlace(name: "Ev", address: "Üsküdar", lat: 41.02, lon: 29.02), PlaceETA(minutes: 38, km: 14.2, updated: now)),
@@ -145,14 +152,15 @@ enum Promo {
         state.matches.overrideTeam = Teams.superLig[0]
         let gs = Teams.superLig[0], cal = Calendar.current
         func side(_ t: Team, _ sc: String?, _ home: Bool) -> Match.Side { .init(id: t.id, name: t.name, score: sc, home: home) }
-        let live = Match(id: "live", date: now.addingTimeInterval(-4000), us: side(gs, "2", true), them: side(Teams.superLig[2], "1", false),
-                         competition: "Süper Lig", state: "in", detail: "67'")
         demoPast = [
             Match(id: "p1", date: cal.date(byAdding: .day, value: -4, to: now)!, us: side(gs, "3", false), them: side(Teams.superLig[3], "1", true), competition: "Süper Lig", state: "post", detail: "FT"),
             Match(id: "p2", date: cal.date(byAdding: .day, value: -8, to: now)!, us: side(gs, "1", true), them: side(Teams.europe[0], "1", false), competition: "Şampiyonlar Ligi", state: "post", detail: "FT"),
         ]
-        demoLive = live
-        demoUpcoming = [Match(id: "u1", date: cal.date(byAdding: .day, value: 5, to: now)!, us: side(gs, nil, false), them: side(Teams.superLig[1], nil, true), competition: "Süper Lig", state: "pre", detail: "")]
+        func evening(_ days: Int, _ h: Int, _ m: Int = 0) -> Date { cal.date(bySettingHour: h, minute: m, second: 0, of: cal.date(byAdding: .day, value: days, to: now)!)! }
+        demoUpcoming = [
+            Match(id: "u1", date: evening(3, 20), us: side(gs, nil, true), them: side(Teams.superLig[2], nil, false), competition: "Süper Lig", state: "pre", detail: ""),
+            Match(id: "u2", date: evening(8, 19), us: side(gs, nil, false), them: side(Teams.superLig[1], nil, true), competition: "Süper Lig", state: "pre", detail: ""),
+        ]
         state.clipboard.setDemo(["github.com/mahmutceelik/centik", "Toplantı: Perşembe 14:00", "Saygı yaşamdan uzun sürer.",
                                  "brew install --cask centik", "İstanbul, Kadıköy — Moda Cad. No: 12", "Akşam market listesi"])
 
@@ -239,7 +247,7 @@ enum Promo {
 
         // Varsayılan: kapalı çentikte hiçbir etkinlik yok
         s.nowPlaying = nil; s.rainAlert = nil; s.prayerAlert = nil
-        s.matches.setDemo(past: demoPast, upcoming: demoUpcoming)   // canlı maç yalnızca maç sahnesinde
+        s.matches.setDemo(past: demoPast, upcoming: demoUpcoming)
         s.agents.setDemo([])
         s.focus.stop()
 
@@ -273,7 +281,6 @@ enum Promo {
             s.shelf.items = local < 0.75 ? [] : local < 1.05 ? Array(files.prefix(1)) : local < 1.3 ? Array(files.prefix(2)) : files
         case .hava: s.rainAlert = WeatherStore.RainAlert(prob: 80, hour: now)
         case .vakit: s.prayerAlert = PrayerAlert(name: "Akşam", minutes: 12)
-        case .futbol: s.matches.setDemo(past: demoPast, upcoming: (demoLive.map { [$0] } ?? []) + demoUpcoming)
         case .animsatici:
             s.agenda.completing = local >= 1.0 ? ["a"] : []
         default: break

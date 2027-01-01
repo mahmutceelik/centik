@@ -28,7 +28,7 @@ enum PromoAd {
         // Genel kitle: boş duran çentik
         "a": Spec(hook: "MacBook'un çentiği\nboşa mı duruyor? 😐", sub: "Ücretsiz bir uygulama 👇", items: [
             .init(tab: .muzik, caption: "Çalan şarkı çentikte 🎧", closedFor: 0.7),
-            .init(tab: .futbol, caption: "Canlı maç skoru ⚽️", closedFor: 0.7, sound: "crowd", volume: 0.35),
+            .init(tab: .futbol, caption: "Takımının maçları ⚽️", sound: "crowd", volume: 0.35),
             .init(tab: .hava, caption: "Yağmur uyarısı ☔️", closedFor: 0.7, sound: "rain", volume: 0.3),
         ]),
         // Yazılımcılar: yapay zekâ ajanı
@@ -38,8 +38,8 @@ enum PromoAd {
             .init(tab: .pano, caption: "Kopyaladığın her şey burada 📋", sound: "paper", soundAt: 0.3, volume: 0.4),
         ]),
         // Türk kullanıcı: maç, piyasa, vakit
-        "c": Spec(hook: "Maçı kaçırmadan\nçalışmanın yolu ⚽️", sub: "MacBook'un çentiğinde 👇", items: [
-            .init(tab: .futbol, caption: "Skor hep gözünün önünde", closedFor: 0.8, sound: "crowd", volume: 0.4),
+        "c": Spec(hook: "Takımının maçı\nne zaman? ⚽️", sub: "MacBook'un çentiğinde 👇", items: [
+            .init(tab: .futbol, caption: "Son ve sıradaki maçlar", sound: "crowd", volume: 0.4),
             .init(tab: .kur, caption: "Dolar, altın tek bakışta 💸", sound: "trink", soundAt: 0.4, volume: 0.4),
             .init(tab: .vakit, caption: "Ezan vaktini kaçırma 🕌", closedFor: 0.7, sound: "choir", volume: 0.3),
         ]),

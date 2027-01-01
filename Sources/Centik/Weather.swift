@@ -74,6 +74,7 @@ final class WeatherStore: ObservableObject {
               let cur = j["current"] as? [String: Any], let h = j["hourly"] as? [String: Any] else {
             error = L("Hava durumu alınamadı", "Couldn't load the weather"); lastFetch = nil; return
         }
+        guard !frozen else { return }   // tanıtım videosu örnek veri gösteriyor
         func num(_ v: Any?) -> Double? { (v as? NSNumber)?.doubleValue }
         temp = num(cur["temperature_2m"]); feels = num(cur["apparent_temperature"])
         humidity = (cur["relative_humidity_2m"] as? NSNumber)?.intValue
@@ -155,6 +156,19 @@ final class WeatherStore: ObservableObject {
         demoCity = demo
     }
     @Published var demoCity: String?
+
+    /// Tanıtım videosu: o günkü havadan bağımsız, yağmurlu örnek gün (şemsiye sahnesiyle tutarlı)
+    func setDemoRain(city demo: String) {
+        frozen = true; lastFetch = Date(); demoCity = demo; error = nil
+        temp = 7; feels = 2; humidity = 82; wind = 28; code = 61; isDay = true; high = 8; low = 6
+        let start = Calendar.current.dateInterval(of: .hour, for: Date())!.start
+        let sample: [(Double, Int)] = [(7, 45), (7, 80), (7, 80), (7, 65), (7, 55), (6, 45), (6, 40), (6, 50)]
+        hours = sample.enumerated().map { i, v in
+            Hour(date: start.addingTimeInterval(Double(i) * 3600), temp: v.0, rain: v.1, precip: 0, code: 61)
+        }
+        tomorrowRain = 40
+    }
+    private var frozen = false
 
     // MARK: WMO kodları
 

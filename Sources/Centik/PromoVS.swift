@@ -25,8 +25,8 @@ enum PromoVS {
     static let scenes: [Scene] = [
         .init(tab: .muzik, before: "Şarkıyı geçmek için\nSpotify'ı bul, aç, geç", windows: ["Safari", "Mail", "Spotify"], clicks: 3,
               after: "Çentikten geç 🎧"),
-        .init(tab: .futbol, before: "Skor kaç?\nTelefonu aç, uygulamayı aç", windows: ["📱 Telefon", "Skor uygulaması"], clicks: 4,
-              after: "Skor zaten çentikte ⚽️", sound: "crowd", soundAt: 0.55, volume: 0.35),
+        .init(tab: .futbol, before: "Maç ne zaman?\nTelefonu aç, uygulamayı aç", windows: ["📱 Telefon", "Maç uygulaması"], clicks: 4,
+              after: "Fikstür zaten çentikte ⚽️", closedFor: 0, sound: "crowd", soundAt: 0.55, volume: 0.35),
         .init(tab: .ai, before: "Claude bitti mi?\nTerminale bak, bak, bak", windows: ["Terminal", "Terminal", "Terminal"], clicks: 6,
               after: "Bitince çentik söyler 🤖", closedFor: 0.9, sound: "bell", soundAt: 1.0, volume: 0.45),
         .init(tab: .hava, before: "Hava sitesine gir,\nreklamları kapat", windows: ["hava-durumu.com", "Reklam ✕", "Reklam ✕"], clicks: 5,

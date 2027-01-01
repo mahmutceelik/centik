@@ -75,6 +75,7 @@ Fareyi çentiğe götür → panel açılır. Uzaklaştır → kapanır.
 - **Kişiselleştirme:** İlk açılışta bölüm ve takım seçimi; Ayarlar'dan sıra, açma/kapama, arka plan rengi
 - **Otomatik güncelleme:** Yeni sürüm çıkınca panelde ve menü çubuğunda haber verir; "Şimdi güncelle" ile indirir, doğrular, kurar ve yeniden açar (v0.12 ve sonrası)
 - **Dil:** Türkçe ve İngilizce; macOS dilini izler, Ayarlar'dan değiştirilebilir
+- **Hafif:** Boştayken neredeyse hiç işlemci kullanmaz; Ayarlar'daki hafif mod sürekli animasyonları da durdurur
 - **Menü çubuğu:** Ayarlar, güncellemeleri denetle, girişte başlat, sorun bildir / öneri yaz, çıkış
 
 ## İndir ve kur
